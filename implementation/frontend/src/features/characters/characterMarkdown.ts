@@ -1,6 +1,8 @@
 import {
   abilityKeys,
+  spellSlotLevels,
   type CharacterItem,
+  type CharacterSheetBody,
   type CharacterSheet,
   type CharacterSummary,
 } from './characterTypes'
@@ -15,6 +17,8 @@ import {
   skillBonus,
   skillList,
 } from './characterSheetRules'
+import { groupSpells, spellFacts, spellLevelLabel } from './spellEntries'
+import { ordinal } from './spellSlots'
 
 /** A table cell: no pipes or line breaks, so one row stays one row. */
 function cell(text: string) {
@@ -123,9 +127,38 @@ export function toCharacterMarkdown(
     `Copper ${sheet.cp} · Silver ${sheet.sp} · Gold ${sheet.gp}`,
     '',
     ...block('Features', body.features),
-    ...block('Spells', body.spells),
+    ...block(
+      'Spells',
+      [slotsLine(body.spell_slots), spellListLines(body.spell_list), body.spells]
+        .filter(Boolean)
+        .join('\n\n'),
+    ),
     ...block('Notes', body.notes),
   )
 
   return `${lines.join('\n').trimEnd()}\n`
+}
+
+/** The slots by level, such as "Spell slots: 1st × 4, 2nd × 3"; empty when there are none. */
+function slotsLine(slots: CharacterSheetBody['spell_slots']) {
+  const parts = spellSlotLevels.flatMap((level) => {
+    const count = slots[level]
+    return count ? [`${ordinal(Number(level))} × ${count}`] : []
+  })
+  return parts.length ? `Spell slots: ${parts.join(', ')}` : ''
+}
+
+/** The structured spells by level, one line each: name, damage, facts, and description. */
+function spellListLines(spells: CharacterSheetBody['spell_list']) {
+  return groupSpells(spells)
+    .map((group) => {
+      const lines = group.spells.map((spell) => {
+        const head = [`**${spell.name}**`, spell.damage ? `(${spell.damage})` : ''].filter(Boolean)
+        const facts = spellFacts(spell).join(', ')
+        const description = spell.description.replace(/\s*\n\s*/g, ' ').trim()
+        return `- ${[head.join(' '), facts, description].filter(Boolean).join(' — ')}`
+      })
+      return [`### ${spellLevelLabel(group.level)}`, '', ...lines].join('\n')
+    })
+    .join('\n\n')
 }

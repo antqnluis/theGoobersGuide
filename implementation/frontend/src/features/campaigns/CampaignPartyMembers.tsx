@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { MembershipAction, MembershipConfirmation } from './useCampaignMembership'
-import { memberHandle, memberLabel } from './memberName'
+import { memberHandle, memberLabel, memberName } from './memberName'
 import type { CampaignRosterMember } from './campaignTypes'
 import { CharacterBadges, CharacterMedallion } from '../characters/CharacterBadges'
 import { CampPanel } from './camp/CampPanel'
@@ -8,6 +8,8 @@ import { CharacterSheet } from '../characters/CharacterSheet'
 import { describeCharacter } from '../characters/characterDisplay'
 import type { CharacterSummary } from '../characters/characterTypes'
 import { partyCharacterOf } from './camp/campSheets'
+import { BedrollVitals } from './party/BedrollVitals'
+import { PartyMuster, PartyWatch } from './party/AroundTheFire'
 
 type CampaignPartyMembersProps = {
   campaignName: string
@@ -120,10 +122,15 @@ export function CampaignPartyMembers({
     restoreSheetFocusRef.current = sheetCharacterId
     onSheetChange(null)
   }
-  const partyCount =
+  // The party in roster order: each member's active, opted-in character, if they have one.
+  const party =
     charactersStatus === 'success'
-      ? roster.filter((member) => partyCharacterOf(characters, member.profile_id)).length
-      : null
+      ? roster.flatMap((member) => {
+          const character = partyCharacterOf(characters, member.profile_id)
+          return character ? [character] : []
+        })
+      : []
+  const partyCount = charactersStatus === 'success' ? party.length : null
 
   if (sheetCharacterId) {
     return (
@@ -178,7 +185,7 @@ export function CampaignPartyMembers({
   }
 
   return (
-    <div ref={rootRef}>
+    <div className="party-circle" ref={rootRef}>
       <CampPanel
         headingId="camp-party-heading"
         headingRef={headingRef}
@@ -208,8 +215,12 @@ export function CampaignPartyMembers({
             character in the party.
           </p>
         )}
+        {status === 'success' && party.length > 0 && <PartyMuster party={party} userId={userId} />}
+        {status === 'success' && roster.length > 0 && party.length > 0 && (
+          <h3 className="party-bedrolls__heading">On the bedrolls</h3>
+        )}
         {status === 'success' && roster.length > 0 && (
-          <ul className="campaign-member-list">
+          <ul aria-label="Campaign members" className="campaign-member-list">
             {roster.map((member) => {
               const name = memberLabel(member)
               const confirmingRemoval =
@@ -226,73 +237,86 @@ export function CampaignPartyMembers({
                   }
                   key={member.profile_id}
                 >
-                  <span className="campaign-member-list__who">
-                    <span>
-                      {member.display_name ||
-                        member.username ||
-                        (member.role === 'owner' ? 'Campaign owner' : 'Player')}
-                      {memberHandle(member) && (
-                        <small className="campaign-member-list__handle">
-                          {' '}
-                          {memberHandle(member)}
-                        </small>
-                      )}
-                    </span>
-                    {charactersStatus === 'success' && (
-                      <span className="campaign-member-list__character">
-                        {partyCharacter ? (
-                          <>
-                            <strong>{partyCharacter.name}</strong>
-                            <small> {describeCharacter(partyCharacter)}</small>
-                          </>
-                        ) : (
-                          'No character in the party'
-                        )}
+                  {/* Portrait, who, and role on top; vitals; then actions at the foot of every bedroll. */}
+                  <div className="party-bedroll__head">
+                    {partyCharacter && (
+                      <span className="party-bedroll__medallion">
+                        <CharacterMedallion character={partyCharacter} size={44} />
                       </span>
                     )}
-                  </span>
-                  {partyCharacter && canViewSheet(partyCharacter) && (
-                    <button
-                      aria-label={`View ${partyCharacter.name}'s sheet`}
-                      className="campaign-text-button"
-                      data-sheet-trigger={partyCharacter.id}
-                      onClick={() => onSheetChange(partyCharacter.id)}
-                      type="button"
-                    >
-                      View sheet
-                    </button>
-                  )}
-                  {isOwner &&
-                    onRemoveSprite &&
-                    member.profile_id !== userId &&
-                    customSpriteOwners?.has(member.profile_id) && (
+                    <span className="campaign-member-list__who">
+                      <span>
+                        {memberName(member)}
+                        {memberHandle(member) && (
+                          <small className="campaign-member-list__handle">
+                            {' '}
+                            {memberHandle(member)}
+                          </small>
+                        )}
+                      </span>
+                      {charactersStatus === 'success' && (
+                        <span className="campaign-member-list__character">
+                          {/* The row is already named for this character, so only describe it. */}
+                          {partyCharacter
+                            ? describeCharacter(partyCharacter)
+                            : 'No character in the party'}
+                        </span>
+                      )}
+                    </span>
+                    <span className="campaign-member-list__role">
+                      {member.role === 'owner' ? 'Owner' : 'Member'}
+                    </span>
+                  </div>
+                  {partyCharacter &&
+                    (canViewSheet(partyCharacter) ? (
+                      <BedrollVitals character={partyCharacter} userId={userId} />
+                    ) : (
+                      <p className="bedroll-vitals bedroll-vitals--quiet">
+                        Sheet kept private, so their vitals stay with them.
+                      </p>
+                    ))}
+                  <div className="party-bedroll__actions">
+                    {partyCharacter && canViewSheet(partyCharacter) && (
                       <button
-                        aria-label={`Remove ${name}'s camp sprite`}
+                        aria-label={`View ${partyCharacter.name}'s sheet`}
                         className="campaign-text-button"
-                        disabled={busy}
-                        onClick={() => onRemoveSprite(member.profile_id, name)}
+                        data-sheet-trigger={partyCharacter.id}
+                        onClick={() => onSheetChange(partyCharacter.id)}
                         type="button"
                       >
-                        Reset sprite
+                        View sheet
                       </button>
                     )}
-                  <span className="campaign-member-list__role">
-                    {member.role === 'owner' ? 'Owner' : 'Member'}
-                  </span>
-                  {isOwner && member.role !== 'owner' && !confirmingRemoval && (
-                    <button
-                      aria-label={`Remove ${name} from the campaign`}
-                      className="campaign-text-button"
-                      data-membership-trigger={member.profile_id}
-                      disabled={busy}
-                      onClick={() =>
-                        onConfirmationChange({ type: 'remove', profileId: member.profile_id })
-                      }
-                      type="button"
-                    >
-                      Remove
-                    </button>
-                  )}
+                    {isOwner &&
+                      onRemoveSprite &&
+                      member.profile_id !== userId &&
+                      customSpriteOwners?.has(member.profile_id) && (
+                        <button
+                          aria-label={`Remove ${name}'s camp sprite`}
+                          className="campaign-text-button"
+                          disabled={busy}
+                          onClick={() => onRemoveSprite(member.profile_id, name)}
+                          type="button"
+                        >
+                          Reset sprite
+                        </button>
+                      )}
+
+                    {isOwner && member.role !== 'owner' && !confirmingRemoval && (
+                      <button
+                        aria-label={`Remove ${name} from the campaign`}
+                        className="campaign-text-button"
+                        data-membership-trigger={member.profile_id}
+                        disabled={busy}
+                        onClick={() =>
+                          onConfirmationChange({ type: 'remove', profileId: member.profile_id })
+                        }
+                        type="button"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                   {confirmingRemoval && (
                     <div
                       aria-label={`Confirm removal of ${name}`}
@@ -330,6 +354,8 @@ export function CampaignPartyMembers({
             })}
           </ul>
         )}
+
+        {status === 'success' && party.length > 0 && <PartyWatch party={party} userId={userId} />}
 
         {error && (
           <p className="campaign-form__feedback" role="alert">

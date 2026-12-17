@@ -50,7 +50,15 @@ ${intro}
 - saving_throws: a list of the ability keys the character is proficient in, each at most once. Do not list abilities they are not proficient in.
 - skills: an object whose keys are only: ${skillKeyList}. Each value is exactly "proficient" or "expertise". Leave out skills the character is not trained in.
 - attacks: a list of at most ${limits.attacks} objects with the text keys name (${limits.attackName} characters at most), bonus (${limits.attackBonus} characters at most, as written, for example "+5"), damage (${limits.attackDamage} characters at most, dice and type, for example "1d8 + 3 piercing"), and notes (${limits.attackNotes} characters at most). Each is one line. Use "" for a part the source does not give.
-- features, spells, notes: text, ${n(limits.text)} characters at most each. Line breaks are allowed in these three. "spells" follows the spell format in rule 7.
+- features, spells, notes: text, ${n(limits.text)} characters at most each. Line breaks are allowed in these three. "spells" holds only spell notes, as rule 7 says.
+- spell_slots: an object of the character's most spell slots per spell level, keyed "1" to "9" as text, each a whole number from 0 to ${limits.spellSlotsMax}. Leave out levels with no slots. Pact Magic slots count at their slot level. Never give the slots used or left.
+- spell_list: a list of at most ${limits.spells} spells, each an object with:
+  - name: text, ${limits.spellName} characters at most, one line. Required.
+  - level: whole number from 0 to ${limits.spellLevelMax}, where 0 is a cantrip.
+  - casting_time (${limits.spellCastingTime} characters at most), range (${limits.spellRange} characters at most), components (${limits.spellComponents} characters at most), duration (${limits.spellDuration} characters at most), school (${limits.spellSchool} characters at most): text as written on the spell, for example "1 action", "120 feet", "V, S, M (a pinch of sulfur)", "Instantaneous", "Evocation". One line each. Leave out a part the source does not give.
+  - damage: the dice the spell rolls, with the damage type, for example "8d6 fire" or "1d4 + 1 force" (${limits.spellDamage} characters at most). Healing dice go here too, for example "1d8 + 3 healing". Leave it out for a spell that rolls no dice.
+  - description: a short summary of what the spell does, ${limits.spellDescription} characters at most. Line breaks are allowed.
+  - concentration, ritual: true or false.
 - alignment: text, ${limits.alignment} characters at most, one line.
 - experience: whole number 0 to ${n(limits.experienceMax)}, or null.
 - inventory: a list of at most ${inventoryLimits.items} objects with name (text, ${inventoryLimits.name} characters at most, one line), quantity (whole number 0 to ${n(inventoryLimits.quantityMax)}; 1 if the source gives none), weight (pounds for one item, not the stack, as a number from 0 to ${n(inventoryLimits.weightMax)} with at most two decimals, or null when unknown), description (text, ${n(inventoryLimits.description)} characters at most, or null), equipped (true or false), and attuned (true or false).
@@ -72,7 +80,23 @@ const characterExample = `{
     "skills": { "survival": "proficient", "stealth": "expertise" },
     "attacks": [{ "name": "Longbow", "bonus": "+5", "damage": "1d8 + 3 piercing", "notes": "150/600 ft." }],
     "features": "Favored Enemy: goblins.\\nNatural Explorer: forests.",
-    "spells": "1st level (3 slots): Hunter's Mark, Cure Wounds",
+    "spells": "Spellcasting ability: Wisdom. Knows 3 spells.",
+    "spell_slots": { "1": 3 },
+    "spell_list": [
+      {
+        "name": "Hunter's Mark",
+        "level": 1,
+        "casting_time": "1 bonus action",
+        "range": "90 feet",
+        "components": "V",
+        "duration": "Up to 1 hour",
+        "school": "Divination",
+        "damage": "1d6",
+        "description": "Marks a creature you can see. Your weapon hits deal an extra 1d6 damage to it, and you have advantage on checks to find it.",
+        "concentration": true,
+        "ritual": false
+      }
+    ],
     "notes": "Keeps watch at dusk.",
     "alignment": "Neutral good",
     "experience": 900,
@@ -93,10 +117,11 @@ RULES FOR THE VALUES
 4. Numbers are JSON numbers, never text: 24, not "24" and not "24 hp". No units, commas, or plus signs inside numbers.
 5. Ability scores only. Never return ability modifiers, saving throw bonuses, skill bonuses, initiative, proficiency bonus, passive scores, spell save DC, carrying capacity, or any other value the app works out itself. If the source gives only a modifier for an ability, use the score 10 + 2 × modifier and say so in notes.
 6. Coins are copper (cp), silver (sp), and gold (gp) as whole numbers. Convert electrum (1 ep = 5 sp) and platinum (1 pp = 10 gp), turn fractions into smaller coins (1 gp = 10 sp = 100 cp), and say so in notes. Never return ep or pp keys.
-7. Spells, class features, feats, racial traits, spell slots, hit dice, languages, tool and weapon proficiencies, personality, appearance, and anything else the format has no field for go into the free-text fields (features, spells, notes) as plain text, with line breaks between entries. 
-   The "spells" text has its own format, so the sheet can show it as a spell book. Start with one line for spellcasting facts if the source gives them ("Spellcasting ability: Charisma. Spell slots: 4 first level, 2 second level."). Then write one line per group, the group name, a colon, and the spell names separated by commas: "Cantrips: Light, Mage Hand" and "1st level (3 slots): Shield, Magic Missile". Spells that come from a feat, species, or item go in a group of their own named for the source, for example "Magic Initiate (Cleric): Spare the Dying, Thaumaturgy". Put only a short note in brackets after a spell when it matters, for example "Cure Wounds (1 free casting per long rest)". Never write a spell's description, range, or rules text in "spells"; leave that out, or put the few important rules in notes. Do not list a group that has no spells.
+7. Every spell the character knows, has prepared, or can cast goes into spell_list as its own entry, once, cantrips included. Spells from a feat, species, or item go there too; start their description with the source and any free casting, for example "Magic Initiate (Cleric). Once per long rest without a slot." Fill a spell's casting time, range, components, duration, school, and damage from the source; if the source names a spell but leaves these out, you may fill them from the published spell of that name (the only exception to rule 2), but never change what the source does give, and keep the description to a short summary. The most spell slots per level go into spell_slots, never into text.
+   The "spells" text is only for spell notes that have no field: the spellcasting ability, how many spells the character prepares, and rules such as "Prepares spells after a long rest". Write it as plain lines. Never repeat the spells from spell_list or the slots in it, and never write a spell save DC or spell attack bonus.
+   Class features, feats, racial traits, hit dice, languages, tool and weapon proficiencies, personality, appearance, and anything else the format has no field for go into the free-text fields (features, notes) as plain text, with line breaks between entries.
 8. Text is plain text. Do not use Markdown, HTML, or code in any value. Keep names and short rule text; do not paraphrase them into something new.
-9. Stay inside every limit in the field reference. If a source value is outside a limit, return the nearest allowed value and say so in notes. If a text would be too long, shorten it by cutting the least important wording, never by dropping whole items. Do not exceed any list length; put the overflow in notes. Keep all the sheet text (attacks, features, spells, and notes together) under 40,000 characters.
+9. Stay inside every limit in the field reference. If a source value is outside a limit, return the nearest allowed value and say so in notes. If a text would be too long, shorten it by cutting the least important wording, never by dropping whole items. Do not exceed any list length; put the overflow in notes. Keep all the sheet text (attacks, features, spells, spell_list, and notes together) under 40,000 characters; shorten spell descriptions first.
 10. Never include ids, status, party membership, visibility, portrait, owner, campaign, or timestamps. The app manages these itself and ignores them.
 
 RULES FOR YOUR ANSWER
@@ -139,6 +164,12 @@ const updateExample = `{
       { "op": "add", "entry": { "name": "Shortsword", "bonus": "+5", "damage": "1d6 + 3", "notes": "" } },
       { "op": "remove", "id": "<attack id from the current character>" }
     ],
+    "spell_list": [
+      { "op": "update", "id": "<spell id from the current character>", "set": { "damage": "2d6" } },
+      { "op": "add", "entry": { "name": "Misty Step", "level": 2, "casting_time": "1 bonus action", "range": "Self", "components": "V", "duration": "Instantaneous", "school": "Conjuration", "description": "Teleport up to 30 feet to a space you can see." } },
+      { "op": "remove", "id": "<spell id from the current character>" }
+    ],
+    "spell_slots": { "set": { "2": 2, "1": 4 } },
     "text": { "set": { "notes": "The complete new notes." } },
     "inventory": [
       { "op": "update", "id": "<item id from the current character>", "set": { "quantity": 2 } },
@@ -159,7 +190,12 @@ Include only the sections that change, and inside them only the values that diff
 - saving_throws: "add" and "remove" list ability keys. Add only a proficiency the character gains and remove only one they lose.
 - skills: "set" maps skill keys to "proficient" or "expertise"; "remove" lists skill keys the character is no longer trained in.
 - attacks: a list of operations, at most one per attack. {"op": "update", "id", "set"} changes some of name, bonus, damage, notes. {"op": "add", "entry"} adds a new attack with no id. {"op": "remove", "id"} removes one. The character can have at most ${limits.attacks} attacks afterwards.
-- text: "set" replaces a whole field: features, spells, notes, alignment, or experience. Include the complete new text, not just the added part. A new "spells" text keeps the spell format: spellcasting facts on a first line, then one line per group ("1st level (3 slots): Shield, Magic Missile"), with no spell descriptions.
+- spell_list: a list of operations, at most one per spell. {"op": "update", "id", "set"} changes some of name, level, casting_time, range, components, duration, school, damage, description, concentration, ritual. {"op": "add", "entry"} adds a new spell with no id; it needs a name and level. {"op": "remove", "id"} removes a spell the character no longer has. The character can have at most ${limits.spells} spells afterwards.
+- spell_slots: "set" maps spell levels ("1" to "9") to the new most slots at that level. 0 removes the level's slots. Leave out levels that did not change.
+- text: "set" replaces a whole field: features, spells, notes, alignment, or experience. Include the complete new text, not just the added part. A new "spells" text holds only spell notes (rule 7), never the spells or slots themselves.
+
+MOVING OLD SPELL TEXT
+Older characters kept their spells and slots only in the "spells" text, for example "1st level (3 slots): Shield, Magic Missile". If the current character's spell_list is empty but its "spells" text lists spells or slots, move them: add each spell to spell_list (filled as rule 7 says), set spell_slots from the slot counts, and set "spells" to only the notes that are left, or "" when nothing is left. Do this even when the new source does not change the spells.
 - inventory: a list of operations, at most one per item. {"op": "update", "id", "set"} changes some of name, quantity, weight, description, equipped, attuned. {"op": "add", "entry"} adds a new item with no id. {"op": "remove", "id"} removes an item the character no longer has. Use update with a new quantity for a stack that changes. The character can have at most ${inventoryLimits.items} items afterwards.
 - currency: "set" gives the new total balance (new total balance, not the amount gained or spent) for each of cp, sp, gp that changed. Leave out coins that did not change.`
 
@@ -171,16 +207,16 @@ Include only the sections that change, and inside them only the values that diff
 export function updatePrompt(current: CharacterDocument): string {
   return `You are updating an existing tabletop role-playing character in The Goober's Guide from a new handoff or sheet. The app will check every value strictly and lets the player choose which changes to apply, so be exact.
 
-Below is the character as it is stored now (version ${characterDocumentVersion}, with an "id" on every attack and item). Compare it with the new source text and return only the changes, in exactly this format (version ${updateDocumentVersion}). The example only shows the shape; take every value from the source.
+Below is the character as it is stored now (version ${characterDocumentVersion}, with an "id" on every attack, spell, and item). Compare it with the new source text and return only the changes, in exactly this format (version ${updateDocumentVersion}). The example only shows the shape; take every value from the source.
 
 ${updateExample}
 
 ${changeReference}
 
 TARGETING AND DOUBTS
-- Target existing attacks and items only by the "id" shown in the current character. Copy the id exactly. New attacks and items have no id. Never invent an id.
+- Target existing attacks, spells, and items only by the "id" shown in the current character. Copy the id exactly. New attacks, spells, and items have no id. Never invent an id.
 - Mention a value only when the new source clearly states a different current value. An empty string, zero, or false is a real value; a value you leave out stays as it is.
-- If the source is unclear, contradicts the current character, or you cannot tell which attack or item it means, do not guess: add one short sentence to "issues" instead. Any issue stops the whole update, so use it only for a real doubt. Use [] when there is none.
+- If the source is unclear, contradicts the current character, or you cannot tell which attack, spell, or item it means, do not guess: add one short sentence to "issues" instead. Any issue stops the whole update, so use it only for a real doubt. Use [] when there is none.
 
 ${fieldReference('These are the allowed values for every field you may change.')}
 

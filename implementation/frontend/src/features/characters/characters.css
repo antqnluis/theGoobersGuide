@@ -2709,3 +2709,193 @@
     column-gap: 20px;
   }
 }
+
+/* A sheet page of its own (coins, inventory, notes, spells): one column, not a spread. */
+.sheet-page[hidden],
+.sheet-section[hidden] {
+  display: none;
+}
+
+@container tent (min-width: 720px) {
+  .sheet-spread:not([data-tab='stats']) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .sheet-spread:not([data-tab='stats'])::before {
+    display: none;
+  }
+}
+
+.spell-page {
+  padding: 22px clamp(16px, 3vw, 28px);
+}
+
+/* Spell slots: a row per level with pips for the slots, then what is left. */
+.slot-tracker {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.slot-tracker__levels {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot-tracker__level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  border: 1px solid var(--journal-rule);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--journal-page) 94%, white);
+}
+
+.slot-tracker__name {
+  min-width: 6.5rem;
+  font: 600 0.95rem / 1.2 var(--journal-font-display);
+}
+
+.slot-tracker__pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.slot-tracker__pip {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--journal-oxblood);
+  border-radius: 50%;
+  background: var(--journal-oxblood);
+}
+
+.slot-tracker__pip[data-spent] {
+  background: transparent;
+  opacity: 0.45;
+}
+
+.slot-tracker__count {
+  font: 700 0.8rem / 1 var(--journal-font-ui);
+  letter-spacing: 0.04em;
+}
+
+.slot-tracker__buttons {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.slot-tracker__rest {
+  justify-self: start;
+}
+
+.slot-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+  border: 0;
+  padding: 0;
+}
+
+.slot-editor legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font: 600 0.95rem / 1.2 var(--journal-font-display);
+}
+
+/* Structured spells: a card per level, a row per spell. */
+.spell-entry {
+  display: grid;
+  gap: 4px;
+}
+
+.spell-entry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.spell-entry__facts {
+  margin: 0;
+  color: var(--journal-ink-soft, inherit);
+  font-size: 0.85rem;
+}
+
+.spell-entry__more summary {
+  cursor: pointer;
+  font: 700 0.75rem / 1.6 var(--journal-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spell-editor {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  border: 0;
+  padding: 0;
+}
+
+.spell-editor legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font: 600 0.95rem / 1.2 var(--journal-font-display);
+}
+
+.spell-editor__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spell-editor__add input {
+  flex: 1 1 12rem;
+}
+
+.spell-editor__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spell-editor__list summary {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  cursor: pointer;
+}
+
+.spell-editor__level {
+  font: 700 0.75rem / 1 var(--journal-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spell-editor__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 10px;
+  padding: 10px 0 6px;
+}
+
+.spell-editor__wide {
+  grid-column: 1 / -1;
+}
+
+.spell-editor__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

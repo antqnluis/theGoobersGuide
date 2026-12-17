@@ -15,8 +15,8 @@ export const characterId = '00000000-0000-4000-8000-000000000021'
 export const miraCharacterId = '00000000-0000-4000-8000-000000000022'
 
 export const roster: CampaignRosterMember[] = [
-  { profile_id: userId, role: 'member', username: 'me', display_name: null },
-  { profile_id: miraId, role: 'owner', username: 'mira_1', display_name: 'Mira' },
+  { profile_id: userId, role: 'member', username: 'me', character_name: null },
+  { profile_id: miraId, role: 'owner', username: 'mira_1', character_name: 'Mira' },
 ]
 
 let counter = 0

@@ -96,6 +96,7 @@ function renderSheet({
       <CharacterSheet
         actions={{
           saveVitals: vi.fn(),
+          saveSlotsUsed: vi.fn(),
           saveSheet: vi.fn(),
           adjustCurrency: vi.fn(),
           addItem: vi.fn(),
@@ -378,8 +379,9 @@ describe('where roll buttons do not appear', () => {
 
     renderSheet()
     await ready()
-    expect(screen.getByRole('button', { name: /^Roll 3d6/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Roll 1d4/ })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Notes' }))
+    expect(screen.getByRole('button', { name: /^Roll 3d6/ })).toBeInTheDocument()
   })
 
   it('is absent from the edit view', async () => {

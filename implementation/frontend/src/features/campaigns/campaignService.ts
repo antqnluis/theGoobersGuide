@@ -68,7 +68,12 @@ export async function getCampaignRoster(campaignId: string): Promise<CampaignRos
   })
 
   if (error) throw error
-  return (data ?? []) as CampaignRosterMember[]
+  // Players are named by their characters, so the profile display name the RPC returns is unused.
+  return ((data ?? []) as CampaignRosterMember[]).map(({ profile_id, role, username }) => ({
+    profile_id,
+    role,
+    username,
+  }))
 }
 
 export async function updateCampaign(

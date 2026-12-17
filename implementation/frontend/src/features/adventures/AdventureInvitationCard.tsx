@@ -7,7 +7,7 @@ import { adventureCharacterName, adventureTypeLabels, inviterLabel } from './adv
 import type { AdventureInvitation } from './adventureTypes'
 import type { AdventureAction, AdventureResult } from './useAdventureActions'
 
-type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
 
 /**
  * An invitation to one of the viewer's characters. It shows only what the invitee may know

@@ -16,7 +16,12 @@ import type { AdventureDetail } from './adventureTypes'
 afterEach(cleanup)
 
 const ok = { ok: true as const, value: undefined }
-const bram = { profile_id: 'bram', role: 'member', username: 'bram', display_name: 'Bram' } as const
+const bram = {
+  profile_id: 'bram',
+  role: 'member',
+  username: 'bram',
+  character_name: 'Bram',
+} as const
 const characters = [
   { id: characterId, name: 'Brindle', owner_id: userId, status: 'active' as const },
   { id: miraCharacterId, name: 'Tess', owner_id: miraId, status: 'active' as const },
@@ -26,7 +31,7 @@ const characters = [
 const people = [
   ...roster,
   bram,
-  { profile_id: 'cass', role: 'member', username: 'cass', display_name: 'Cass P' },
+  { profile_id: 'cass', role: 'member', username: 'cass', character_name: 'Cass P' },
 ]
 
 const mira = (overrides = {}) =>

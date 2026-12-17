@@ -117,9 +117,12 @@ export function DiceProvider({ children }: { children: ReactNode }) {
     [names, userId],
   )
   const characterName = useCallback(
-    (roll: DiceRollRecord) =>
-      roll.character_id ? (characters?.get(roll.character_id) ?? null) : null,
-    [characters],
+    (roll: DiceRollRecord) => {
+      const name = roll.character_id ? (characters?.get(roll.character_id) ?? null) : null
+      // Players are already named for their character, so "Thorin as Thorin" reads as "Thorin".
+      return name && name !== rollerName(roll) ? name : null
+    },
+    [characters, rollerName],
   )
 
   const onRemoteRoll = useCallback(

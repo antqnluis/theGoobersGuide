@@ -37,7 +37,7 @@ export function AdventureUpdates({
   onRemove: (updateId: string) => Promise<AdventureResult<unknown>>
   pendingAction: AdventureAction | null
   pendingId: string | null
-  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
   updates: readonly AdventureUpdate[]
   userId: string
   /** Source labels by handoff id, for "From handoff" on the updates a handoff created. */

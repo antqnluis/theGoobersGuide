@@ -3,6 +3,7 @@ import {
   abilityKeys,
   denominations,
   skillKeys,
+  spellSlotLevels,
   type AbilityKey,
   type CharacterAttack,
   type CharacterDetailsInput,
@@ -12,11 +13,13 @@ import {
   type CharacterPurse,
   type CharacterSheet,
   type CharacterSheetBody,
+  type CharacterSpell,
   type CharacterSummary,
   type CharacterVitals,
   type Denomination,
   type SkillKey,
   type SkillProficiency,
+  type SpellSlotLevel,
 } from './characterTypes'
 import { abilityLabels, skillLabels } from './characterSheetRules'
 import {
@@ -34,6 +37,7 @@ import {
   regenerateUpdateMessage,
   updateDocumentVersion,
 } from './importText'
+import { ordinal } from './spellSlots'
 
 /**
  * The changes-only update document, version 2 (M03.8 §2.2): parsing, turning it into a list of
@@ -48,6 +52,7 @@ type AttackOp =
   | { op: 'update'; id: unknown; set: Rec }
   | { op: 'remove'; id: unknown }
 type ItemOp = AttackOp
+type SpellOp = AttackOp
 
 export type CharacterUpdate = {
   details: { set: Rec; clear: unknown[] }
@@ -56,6 +61,8 @@ export type CharacterUpdate = {
   saving_throws: { add: unknown[]; remove: unknown[] }
   skills: { set: Rec; remove: unknown[] }
   attacks: AttackOp[]
+  spell_list: SpellOp[]
+  spell_slots: { set: Rec }
   text: { set: Rec }
   inventory: ItemOp[]
   currency: { set: Rec }
@@ -73,6 +80,8 @@ const sections = [
   'saving_throws',
   'skills',
   'attacks',
+  'spell_list',
+  'spell_slots',
   'text',
   'inventory',
   'currency',
@@ -181,6 +190,8 @@ export function parseCharacterUpdate(text: string): UpdateParseResult {
       remove: list(skills.remove, 'skills.remove'),
     },
     attacks: operations(changes.attacks, 'attacks'),
+    spell_list: operations(changes.spell_list, 'spell_list'),
+    spell_slots: { set: setOf(changes.spell_slots, 'spell_slots') },
     text: { set: setOf(changes.text, 'text') },
     inventory: operations(changes.inventory, 'inventory'),
     currency: { set: setOf(changes.currency, 'currency') },
@@ -213,6 +224,8 @@ export type UpdateSection =
   | 'saving_throws'
   | 'skills'
   | 'attacks'
+  | 'spell_list'
+  | 'spell_slots'
   | 'text'
   | 'inventory'
   | 'currency'
@@ -226,6 +239,10 @@ type Effect =
   | { type: 'attack-update'; id: string; field: AttackField; value: unknown }
   | { type: 'attack-add'; attack: CharacterAttack }
   | { type: 'attack-remove'; id: string }
+  | { type: 'spell-update'; id: string; field: SpellField; value: unknown }
+  | { type: 'spell-add'; spell: CharacterSpell }
+  | { type: 'spell-remove'; id: string }
+  | { type: 'slots'; level: SpellSlotLevel; value: number }
   | { type: 'text'; field: TextField; value: unknown }
   | { type: 'item-update'; id: string; field: ItemField; value: unknown }
   | { type: 'item-add'; item: CharacterItemValues }
@@ -253,6 +270,8 @@ export type ResolvedUpdate = {
 type AttackField = 'name' | 'bonus' | 'damage' | 'notes'
 type TextField = 'features' | 'spells' | 'notes' | 'alignment' | 'experience'
 type ItemField = 'name' | 'quantity' | 'weight' | 'description' | 'equipped' | 'attuned'
+type SpellTextField = Exclude<keyof CharacterSpell, 'id' | 'level' | 'concentration' | 'ritual'>
+type SpellField = SpellTextField | 'level' | 'concentration' | 'ritual'
 
 const attackFields: readonly AttackField[] = ['name', 'bonus', 'damage', 'notes']
 const textFields: readonly TextField[] = ['features', 'spells', 'notes', 'alignment', 'experience']
@@ -304,6 +323,30 @@ const itemLabels: Record<ItemField, string> = {
   equipped: 'Equipped',
   attuned: 'Attuned',
 }
+const spellTextLimits: Record<SpellTextField, number> = {
+  name: limits.spellName,
+  casting_time: limits.spellCastingTime,
+  range: limits.spellRange,
+  components: limits.spellComponents,
+  duration: limits.spellDuration,
+  school: limits.spellSchool,
+  damage: limits.spellDamage,
+  description: limits.spellDescription,
+}
+const spellLabels: Record<SpellField, string> = {
+  name: 'Name',
+  level: 'Level',
+  casting_time: 'Casting time',
+  range: 'Range',
+  components: 'Components',
+  duration: 'Duration',
+  school: 'School',
+  damage: 'Damage',
+  description: 'Description',
+  concentration: 'Concentration',
+  ritual: 'Ritual',
+}
+const spellFields = Object.keys(spellLabels) as SpellField[]
 const coinLabels: Record<Denomination, string> = { cp: 'Copper', sp: 'Silver', gp: 'Gold' }
 
 const none = '—'
@@ -660,6 +703,119 @@ export function resolveUpdate(
     }
   })
 
+  // Spells.
+  const spellById = new Map(body.spell_list.map((spell) => [spell.id, spell]))
+  const touchedSpells = new Set<string>()
+  update.spell_list.forEach((op, index) => {
+    if (op.op === 'add') {
+      const unknown = Object.keys(op.entry).filter(
+        (key) => key !== 'id' && !(spellFields as readonly string[]).includes(key),
+      )
+      if (unknown.length > 0) {
+        blocks.push(`An added spell has an unknown field “${unknown[0]}”.`)
+        return
+      }
+      const spell: CharacterSpell = {
+        id: newId(),
+        name: '',
+        level: 0,
+        casting_time: '',
+        range: '',
+        components: '',
+        duration: '',
+        school: '',
+        damage: '',
+        description: '',
+        concentration: false,
+        ritual: false,
+      }
+      const errors: string[] = []
+      if (op.entry.name === undefined) errors.push('Every spell needs a name.')
+      for (const field of spellFields) {
+        const value = op.entry[field]
+        if (value === undefined) continue
+        const error = spellValueError(field, value)
+        if (error) errors.push(error)
+        else
+          (spell as Record<string, unknown>)[field] =
+            field === 'name' ? String(value).trim() : value
+      }
+      push({
+        key: `spell_list.add.${index}`,
+        section: 'spell_list',
+        label: 'New spell',
+        before: none,
+        after: `${spell.name || 'Unnamed spell'} · ${spellLevelText(spell.level)}`,
+        error: errors[0] ?? null,
+        effect: { type: 'spell-add', spell },
+      })
+      return
+    }
+    const id = typeof op.id === 'string' ? op.id : null
+    const target = id ? spellById.get(id) : undefined
+    if (!id || !target) {
+      blocks.push('The update refers to a spell that isn’t on this character.')
+      return
+    }
+    if (touchedSpells.has(id)) {
+      blocks.push(`The spell “${target.name}” is changed more than once.`)
+      return
+    }
+    touchedSpells.add(id)
+    if (op.op === 'remove') {
+      push({
+        key: `spell_list.remove.${id}`,
+        section: 'spell_list',
+        label: `Spell “${target.name}”`,
+        before: spellLevelText(target.level),
+        after: 'Removed',
+        error: null,
+        effect: { type: 'spell-remove', id },
+      })
+      return
+    }
+    for (const [field, value] of Object.entries(op.set)) {
+      if (!(spellFields as readonly string[]).includes(field)) {
+        blocks.push(`“${field}” isn’t a spell field.`)
+        continue
+      }
+      const key = field as SpellField
+      const error = spellValueError(key, value)
+      const next = key === 'name' && typeof value === 'string' ? value.trim() : value
+      if (!error && next === target[key]) continue
+      push({
+        key: `spell_list.update.${id}.${key}`,
+        section: 'spell_list',
+        label: `Spell “${target.name}”: ${spellLabels[key]}`,
+        before: key === 'level' ? spellLevelText(target.level) : brief(target[key]),
+        after: !error && key === 'level' ? spellLevelText(next as number) : brief(value),
+        error,
+        effect: { type: 'spell-update', id, field: key, value: next },
+      })
+    }
+  })
+
+  // Spell slots (the most per level).
+  for (const [field, value] of Object.entries(update.spell_slots.set)) {
+    if (!(spellSlotLevels as readonly string[]).includes(field)) {
+      blocks.push(`“${field}” isn’t a spell level. Spell slots use "1" to "9".`)
+      continue
+    }
+    const level = field as SpellSlotLevel
+    const valid = isInt(value) && value >= 0 && value <= limits.spellSlotsMax
+    const stored = body.spell_slots[level] ?? 0
+    if (valid && value === stored) continue
+    push({
+      key: `spell_slots.${level}`,
+      section: 'spell_slots',
+      label: `${spellLevelText(Number(level))} slots`,
+      before: show(stored),
+      after: show(value),
+      error: valid ? null : `Spell slots must be whole numbers from 0 to ${limits.spellSlotsMax}.`,
+      effect: { type: 'slots', level, value: valid ? value : 0 },
+    })
+  }
+
   // Free text and experience.
   for (const [field, value] of Object.entries(update.text.set)) {
     if (!(textFields as readonly string[]).includes(field)) {
@@ -816,6 +972,26 @@ function attackValueError(field: AttackField, value: unknown): string | null {
   return value.length > max ? `Attack ${field} can be up to ${max} characters.` : null
 }
 
+function spellValueError(field: SpellField, value: unknown): string | null {
+  if (field === 'level') {
+    return isInt(value) && value >= 0 && value <= limits.spellLevelMax
+      ? null
+      : 'A spell’s level is a whole number from 0 (cantrip) to 9.'
+  }
+  if (field === 'concentration' || field === 'ritual') {
+    return typeof value === 'boolean' ? null : `${spellLabels[field]} must be true or false.`
+  }
+  if (typeof value !== 'string') return `Spell ${spellLabels[field].toLowerCase()} must be text.`
+  if (field === 'name' && value.trim() === '') return 'Every spell needs a name.'
+  const max = spellTextLimits[field]
+  return value.length > max ? `${spellLabels[field]} can be up to ${max} characters.` : null
+}
+
+/** 0 → "Cantrip", 3 → "3rd level". */
+function spellLevelText(level: number) {
+  return level === 0 ? 'Cantrip' : `${ordinal(level)} level`
+}
+
 function firstError(errors: Record<string, string | undefined>): string | null {
   return Object.values(errors).find(Boolean) ?? null
 }
@@ -934,6 +1110,8 @@ export function toUpdatePayload(
   const vitalChanges: Partial<CharacterVitals> = {}
   const body = normalizeSheet(current.sheet.sheet)
   body.attacks = body.attacks.map((attack) => ({ ...attack }))
+  body.spell_list = body.spell_list.map((spell) => ({ ...spell }))
+  body.spell_slots = { ...body.spell_slots }
   let sheetChanged = false
   const itemAdds: CharacterItemValues[] = []
   const itemRemoves: string[] = []
@@ -981,6 +1159,25 @@ export function toUpdatePayload(
         break
       case 'attack-remove':
         body.attacks = body.attacks.filter((entry) => entry.id !== effect.id)
+        sheetChanged = true
+        break
+      case 'spell-update': {
+        const spell = body.spell_list.find((entry) => entry.id === effect.id)
+        if (spell) (spell as Record<string, unknown>)[effect.field] = effect.value
+        sheetChanged = true
+        break
+      }
+      case 'spell-add':
+        body.spell_list.push({ ...effect.spell })
+        sheetChanged = true
+        break
+      case 'spell-remove':
+        body.spell_list = body.spell_list.filter((entry) => entry.id !== effect.id)
+        sheetChanged = true
+        break
+      case 'slots':
+        if (effect.value > 0) body.spell_slots[effect.level] = effect.value
+        else delete body.spell_slots[effect.level]
         sheetChanged = true
         break
       case 'text':

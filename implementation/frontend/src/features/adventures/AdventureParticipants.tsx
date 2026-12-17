@@ -14,7 +14,7 @@ import {
 import type { AdventureDetail, AdventureParticipant, ParticipantStatus } from './adventureTypes'
 import type { AdventureAction, AdventureResult } from './useAdventureActions'
 
-type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
 type Character = Pick<CharacterSummary, 'id' | 'name' | 'owner_id' | 'status'>
 
 /** D12: ten live participations (proposed, invited, or accepted) per adventure. */

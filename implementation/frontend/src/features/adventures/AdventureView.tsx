@@ -29,7 +29,7 @@ import { adventureStatuses, type AdventureDetail, type AdventureStatus } from '.
 import type { AdventureAction, AdventureResult } from './useAdventureActions'
 import { DiceText } from '../dice/TextWithDice'
 
-type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
 
 /**
  * One adventure: its details, status, objectives, and updates. Every editor changes the status

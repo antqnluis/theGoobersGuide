@@ -897,6 +897,7 @@ export type Database = {
           max_hp: number | null
           sheet: NonNullable<Json>
           sp: number
+          spell_slots_used: NonNullable<Json>
           speed: number | null
           temp_hp: number
           updated_at: string
@@ -911,6 +912,7 @@ export type Database = {
           max_hp?: number | null
           sheet?: NonNullable<Json>
           sp?: number
+          spell_slots_used?: NonNullable<Json>
           speed?: number | null
           temp_hp?: number
           updated_at?: string
@@ -924,6 +926,7 @@ export type Database = {
           max_hp?: number | null
           sheet?: NonNullable<Json>
           sp?: number
+          spell_slots_used?: NonNullable<Json>
           speed?: number | null
           temp_hp?: number
           updated_at?: string

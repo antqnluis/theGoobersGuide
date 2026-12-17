@@ -21,6 +21,7 @@ import {
   updateCharacterDetails,
   updateCharacterSheetBody,
   updateCharacterVitals,
+  updateSpellSlotsUsed,
   uploadCharacterPortrait,
 } from './characterService'
 import {
@@ -43,6 +44,7 @@ import type {
   CharacterStatus,
   CharacterVitals,
   SheetVisibility,
+  SpellSlots,
 } from './characterTypes'
 
 export type CharacterAction =
@@ -52,6 +54,7 @@ export type CharacterAction =
   | 'party'
   | 'visibility'
   | 'vitals'
+  | 'slots'
   | 'sheet'
   | 'delete'
   | 'portrait'
@@ -79,6 +82,7 @@ const fallbackCopy: Record<CharacterAction, string> = {
   party: "We couldn't update the party. Check your connection and try again.",
   visibility: "We couldn't change who can see this sheet. Check your connection and try again.",
   vitals: "We couldn't save these stats. Check your connection and try again.",
+  slots: "We couldn't save the spell slots. Check your connection and try again.",
   sheet: "We couldn't save this sheet. Check your connection and try again.",
   delete: "We couldn't delete this character. Check your connection and try again.",
   portrait: "We couldn't save this picture. Check your connection and try again.",
@@ -180,6 +184,12 @@ export function useCharacterActions(campaignId: string, userId: string) {
   const saveVitals = (characterId: string, patch: Partial<CharacterVitals>) =>
     run('vitals', characterId, async () => {
       const sheet = await updateCharacterVitals(characterId, patch)
+      queryClient.setQueryData(characterSheetKey(characterId, userId), sheet)
+    })
+
+  const saveSlotsUsed = (characterId: string, used: SpellSlots) =>
+    run('slots', characterId, async () => {
+      const sheet = await updateSpellSlotsUsed(characterId, used)
       queryClient.setQueryData(characterSheetKey(characterId, userId), sheet)
     })
 
@@ -328,6 +338,7 @@ export function useCharacterActions(campaignId: string, userId: string) {
     changeParty,
     changeVisibility,
     saveVitals,
+    saveSlotsUsed,
     saveSheet,
     setPortrait,
     clearPortrait,

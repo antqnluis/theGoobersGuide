@@ -10,6 +10,7 @@ import {
 } from './characterUpdateDocument'
 import { character, item, sheet } from './characterTestData'
 import { defaultSheetBody } from './characterValidation'
+import { newSpell } from './spellEntries'
 
 const ATTACK = '3f1c9a52-8d4e-4b7a-9c61-0a2b5d7e9f10'
 const ATTACK_2 = '4a2d0b63-9e5f-4c8b-8d72-1b3c6e8f0a21'
@@ -699,5 +700,136 @@ describe('toUpdatePayload', () => {
       expect(result).toMatchObject({ ok: false })
       if (!result.ok) expect(result.errors).toContain('Add up to 30 attacks.')
     })
+  })
+})
+
+describe('spells and spell slots', () => {
+  const SHIELD = '5c4f3e2d-1a0b-4c9d-8e7f-6a5b4c3d2e1f'
+  const LIGHT = '6d5e4f3a-2b1c-4d0e-9f8a-7b6c5d4e3f2a'
+
+  function caster(): CurrentCharacter {
+    const state = current()
+    state.sheet.sheet.spells = '1st level (2 slots): Shield'
+    state.sheet.sheet.spell_slots = { '1': 2 }
+    state.sheet.sheet.spell_list = [
+      { ...newSpell('Shield', 1), id: SHIELD, casting_time: '1 reaction' },
+      { ...newSpell('Light', 0), id: LIGHT },
+    ]
+    return state
+  }
+
+  function resolveSpells(changes: Record<string, unknown>) {
+    return resolveUpdate(update(changes), caster(), { newId: () => 'new-id' })
+  }
+
+  it('reads the spell sections', () => {
+    const parsed = update({
+      spell_list: [{ op: 'remove', id: LIGHT }],
+      spell_slots: { set: { '2': 1 } },
+    })
+    expect(parsed.spell_list).toEqual([{ op: 'remove', id: LIGHT }])
+    expect(parsed.spell_slots).toEqual({ set: { '2': 1 } })
+  })
+
+  it('updates, adds, and removes spells by id', () => {
+    const changes = byKey(
+      resolveSpells({
+        spell_list: [
+          { op: 'update', id: SHIELD, set: { casting_time: '1 reaction', level: 2 } },
+          {
+            op: 'add',
+            entry: { id: 'ignored', name: ' Fire Bolt ', level: 0, damage: '1d10 fire' },
+          },
+          { op: 'remove', id: LIGHT },
+        ],
+      }).changes,
+    )
+    expect(Object.keys(changes).sort()).toEqual([
+      'spell_list.add.1',
+      `spell_list.remove.${LIGHT}`,
+      `spell_list.update.${SHIELD}.level`,
+    ])
+    expect(changes[`spell_list.update.${SHIELD}.level`]).toMatchObject({
+      section: 'spell_list',
+      label: 'Spell “Shield”: Level',
+      before: '1st level',
+      after: '2nd level',
+      error: null,
+    })
+    expect(changes['spell_list.add.1']).toMatchObject({
+      after: 'Fire Bolt · Cantrip',
+      error: null,
+      effect: {
+        type: 'spell-add',
+        spell: { id: 'new-id', name: 'Fire Bolt', level: 0, damage: '1d10 fire' },
+      },
+    })
+  })
+
+  it('disables a spell with a bad value and blocks unknown spells or fields', () => {
+    const changes = byKey(
+      resolveSpells({
+        spell_list: [
+          { op: 'add', entry: { level: 1 } },
+          { op: 'update', id: SHIELD, set: { level: 10 } },
+        ],
+      }).changes,
+    )
+    expect(changes['spell_list.add.0'].error).toBe('Every spell needs a name.')
+    expect(changes[`spell_list.update.${SHIELD}.level`].error).toMatch(/0 \(cantrip\) to 9/)
+
+    expect(resolveSpells({ spell_list: [{ op: 'remove', id: UNKNOWN }] }).blocked).toMatch(
+      /spell that isn’t on this character/,
+    )
+    expect(
+      resolveSpells({ spell_list: [{ op: 'update', id: SHIELD, set: { save_dc: 13 } }] }).blocked,
+    ).toMatch(/“save_dc” isn’t a spell field/)
+    expect(
+      resolveSpells({ spell_list: [{ op: 'add', entry: { name: 'X', notes: '' } }] }).blocked,
+    ).toMatch(/unknown field “notes”/)
+  })
+
+  it('sets slots by level, skipping unchanged levels and blocking unknown ones', () => {
+    const changes = byKey(
+      resolveSpells({ spell_slots: { set: { '1': 2, '2': 3, '3': 100 } } }).changes,
+    )
+    expect(Object.keys(changes).sort()).toEqual(['spell_slots.2', 'spell_slots.3'])
+    expect(changes['spell_slots.2']).toMatchObject({
+      label: '2nd level slots',
+      before: '0',
+      after: '3',
+      error: null,
+    })
+    expect(changes['spell_slots.3'].error).toMatch(/0 to 99/)
+    expect(resolveSpells({ spell_slots: { set: { '0': 1 } } }).blocked).toMatch(
+      /isn’t a spell level/,
+    )
+  })
+
+  it('moves old spell text into the list in one payload', () => {
+    const state = caster()
+    const { changes } = resolveUpdate(
+      update({
+        spell_list: [
+          { op: 'add', entry: { name: 'Magic Missile', level: 1, damage: '3d4 + 3 force' } },
+          { op: 'remove', id: LIGHT },
+        ],
+        spell_slots: { set: { '1': 0, '2': 2 } },
+        text: { set: { spells: '' } },
+      }),
+      state,
+      { newId: () => '8e7f6a5b-4c3d-4e2f-9a1b-0c9d8e7f6a5b' },
+    )
+    const result = toUpdatePayload(changes, state)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.changes.sheet?.spell_list.map((spell) => spell.name)).toEqual([
+      'Shield',
+      'Magic Missile',
+    ])
+    expect(result.changes.sheet?.spell_slots).toEqual({ '2': 2 })
+    expect(result.changes.sheet?.spells).toBe('')
+    expect(state.sheet.sheet.spell_list).toHaveLength(2)
+    expect(state.sheet.sheet.spell_slots).toEqual({ '1': 2 })
   })
 })

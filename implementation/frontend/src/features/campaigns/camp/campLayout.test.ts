@@ -7,7 +7,6 @@ import {
   journalCrates,
   mapTable,
   firePit,
-  memberLabel,
   panorama,
   parkedLocations,
   partySeats,
@@ -221,10 +220,11 @@ describe('seatParty', () => {
     expect(roster.map(({ profile_id }) => profile_id)).toEqual(['profile-002', 'profile-001'])
   })
 
-  it('labels members the way the Party panel does', () => {
-    expect(memberLabel(member(1, 'member', 'ada'))).toBe('ada')
-    expect(memberLabel(member(1, 'member', null))).toBe('Player')
-    expect(memberLabel(member(1, 'owner', null))).toBe('Campaign owner')
-    expect(memberLabel(member(1, 'member', ''))).toBe('Player')
+  it('names a seat without an active character a Lost Soul', () => {
+    const { seated } = seatParty(
+      [member(1, 'owner', 'ada'), member(2)],
+      new Map([['profile-002', 'Wren']]),
+    )
+    expect(seated.map(({ label }) => label)).toEqual(['Lost Soul', 'Wren'])
   })
 })

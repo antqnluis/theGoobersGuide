@@ -48,6 +48,7 @@ import { useCampBackground, useCampHue } from './camp/useCampBackground'
 import { galaxyPlanetsOptions } from './galaxyPlanets'
 import { planetAppearance, planetAppearanceForSlot } from './planetModel'
 import { getCampaign, getCampaignRoster } from './campaignService'
+import { memberName, withCharacterNames } from './memberName'
 import { useCampaignLive } from './useCampaignLive'
 import { useCampaignManagement } from './useCampaignManagement'
 import { useCampaignMembership, type MembershipConfirmation } from './useCampaignMembership'
@@ -95,7 +96,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   const spriteActions = useCampaignCustomSprite(campaignId, userId)
   const [overviewEditing, setOverviewEditing] = useState(false)
   const [overviewDirty, setOverviewDirty] = useState(false)
-  const [tentView, setTentView] = useState<TentView>({ type: 'list' })
+  const [tentView, setTentView] = useState<TentView>({ type: 'home' })
   const [characterDirty, setCharacterDirty] = useState(false)
   const [noteScreen, setNoteScreen] = useState<NoteScreen>({ type: 'list' })
   const [noteDirty, setNoteDirty] = useState(false)
@@ -225,7 +226,11 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   )
   const isOwner = Boolean(campaign && campaign.owner_id === session?.user.id)
   const rosterData = rosterQuery.data
-  const roster = useMemo(() => rosterData ?? [], [rosterData])
+  // Players are named for their active character in this campaign, or as a Lost Soul.
+  const roster = useMemo(
+    () => withCharacterNames(rosterData ?? [], characterNames),
+    [rosterData, characterNames],
+  )
   // The dice roll at this table: the server makes and shares the rolls, and the log names players
   // and their characters from what this member can read.
   const diceScope = useMemo(
@@ -234,12 +239,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         ? {
             campaignId,
             userId,
-            memberNames: new Map(
-              roster.map((member) => [
-                member.profile_id,
-                member.display_name || member.username || 'A player',
-              ]),
-            ),
+            memberNames: new Map(roster.map((member) => [member.profile_id, memberName(member)])),
             characterNames: new Map(
               (charactersData ?? []).map((character) => [character.id, character.name]),
             ),
@@ -380,7 +380,9 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
 
   return (
     <CampaignCamp
-      characterFolio={tentView.type === 'character' || tentView.type === 'edit'}
+      characterFolio={
+        tentView.type === 'character' || tentView.type === 'edit' || tentView.type === 'spells'
+      }
       partyFolio={partySheetId !== null}
       unsavedChanges={{
         overview: overviewDirty,
@@ -426,7 +428,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         setConfirmation(null)
         characterActions.clearError()
         setCharacterConfirmation(null)
-        setTentView({ type: 'list' })
+        setTentView({ type: 'home' })
         setCharacterDirty(false)
         noteActions.clearError()
         setNoteScreen({ type: 'list' })

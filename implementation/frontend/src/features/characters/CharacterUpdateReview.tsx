@@ -25,6 +25,8 @@ const sectionTitles: readonly (readonly [UpdateSection, string])[] = [
   ['saving_throws', 'Saving throws'],
   ['skills', 'Skills'],
   ['attacks', 'Attacks'],
+  ['spell_list', 'Spells'],
+  ['spell_slots', 'Spell slots'],
   ['inventory', 'Inventory'],
   ['currency', 'Coins'],
   ['text', 'Features, spells, and notes'],

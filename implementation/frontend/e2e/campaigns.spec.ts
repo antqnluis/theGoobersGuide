@@ -2490,56 +2490,29 @@ for (const [label, width, height] of [
   })
 }
 
-test('a player sets a display name from the header and the Party shows others by theirs', async ({
+test('the header shows the account name and players without a character are Lost Souls', async ({
   page,
 }) => {
   const campaigns = await mockCampaignApi(page, [redHand])
   const roster: RosterMember[] = [
-    { profile_id: accountId, role: 'owner', username: 'player_one', display_name: null },
-    { profile_id: guestId, role: 'member', username: 'player_two', display_name: 'Aria' },
+    { profile_id: accountId, role: 'owner', username: 'player_one' },
+    { profile_id: guestId, role: 'member', username: 'player_two' },
   ]
   await mockMembership(page, campaigns, roster)
-  let stored: string | null = null
-  const writes: unknown[] = []
-  await page.route('**/rest/v1/profiles*', async (route) => {
-    const request = route.request()
-    const headers = corsHeaders()
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-    if (request.method() === 'PATCH') {
-      writes.push(request.postDataJSON())
-      stored = (request.postDataJSON() as { display_name: string | null }).display_name
-      return route.fulfill({ status: 200, headers, json: [{ display_name: stored }] })
-    }
-    const wantsObject = (request.headers().accept ?? '').includes('vnd.pgrst.object')
-    const row = { display_name: stored }
-    return route.fulfill({ status: 200, headers, json: wantsObject ? row : [row] })
-  })
   await openCamp(page)
 
   const account = page.locator('.workspace-account')
-  await expect(account.getByRole('button', { name: /player_one/ })).toBeVisible()
-  await account.getByRole('button', { name: /player_one/ }).click()
-  const field = page.getByLabel('Display name', { exact: true })
-  await expect(field).toBeFocused()
-  await field.fill('x'.repeat(41))
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Use 40 characters or fewer.')).toBeVisible()
-  expect(writes).toEqual([])
-
-  await field.fill('  The Warden  ')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(account.getByRole('button', { name: /The Warden/ })).toBeVisible()
-  await expect(account.getByRole('button', { name: /The Warden/ })).toBeFocused()
-  expect(writes).toEqual([{ display_name: 'The Warden' }])
+  await expect(account.getByText('player_one', { exact: true })).toBeVisible()
+  await expect(account.getByRole('button', { name: /player_one/ })).toHaveCount(0)
 
   await places(page)
     .getByRole('button', { name: /^Party/ })
     .click()
   const list = page.getByRole('list').filter({ hasText: 'player_two' })
-  await expect(list.getByText('Aria', { exact: false }).first()).toBeVisible()
-  await expect(list.locator('.campaign-member-list__handle')).toHaveText('player_two')
+  await expect(list.getByText('Lost Soul', { exact: false }).first()).toBeVisible()
+  await expect(list.locator('.campaign-member-list__handle').last()).toHaveText('player_two')
   await expect(
-    page.getByRole('button', { name: 'Remove Aria (player_two) from the campaign' }),
+    page.getByRole('button', { name: 'Remove Lost Soul (player_two) from the campaign' }),
   ).toBeVisible()
 })
 

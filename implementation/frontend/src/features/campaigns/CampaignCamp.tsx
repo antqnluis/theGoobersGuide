@@ -224,7 +224,8 @@ export function CampaignCamp({
   const panelSide = active ? panelSideForWorldX(active.world.x) : 'right'
   // Every destination wears the leather journal (the folio, wider, for a sheet). The
   // variant outlives the close so the exit animation keeps the same look.
-  // Adventures and notes read as a board and a two-column page, so they get a wider journal ('wide').
+  // Adventures and notes read as a board and a two-column page, and the Party lays its bedrolls
+  // out two abreast, so they get a wider journal ('wide').
   const wantedVariant: 'journal' | 'folio' | 'wide' =
     active?.id === 'characters'
       ? characterFolio
@@ -232,7 +233,10 @@ export function CampaignCamp({
         : 'journal'
       : active?.id === 'party' && partyFolio
         ? 'folio'
-        : active?.id === 'adventures' || active?.id === 'notes' || active?.id === 'visions'
+        : active?.id === 'adventures' ||
+            active?.id === 'notes' ||
+            active?.id === 'party' ||
+            active?.id === 'visions'
           ? 'wide'
           : 'journal'
   const folioOpen =
