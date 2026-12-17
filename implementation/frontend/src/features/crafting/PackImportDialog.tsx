@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { closeWithExit } from '../characters/dialogExit'
-import { maxDocumentBytes } from '../characters/importText'
+import { formatMegabytes } from '../characters/importText'
 import { UnsavedChangesDialog } from '../characters/UnsavedChangesDialog'
-import { craftingLimits, parseCraftingPack } from './craftingPack'
+import { craftingLimits, maxPackBytes, parseCraftingPack } from './craftingPack'
 import { craftingPackPrompt } from './craftingPackPrompt'
 import { snapshotOf } from './craftingLibrary'
 import { libraryContentOptions } from './craftingQueries'
@@ -109,8 +109,8 @@ export function PackImportDialog({
   async function readFile(file: File | undefined) {
     if (!file) return
     setFileError(null)
-    if (file.size >= maxDocumentBytes) {
-      setFileError('This file is too large. Use a pack under 1 MB.')
+    if (file.size >= maxPackBytes) {
+      setFileError(`This file is too large. Use a pack under ${formatMegabytes(maxPackBytes)}.`)
       return
     }
     try {
@@ -197,8 +197,8 @@ export function PackImportDialog({
             value={text}
           />
           <p className="handoff-dialog__hint" id={`${jsonId}-hint`}>
-            Paste the pack, or choose a file under 1 MB. It is checked here first, then again by the
-            database.
+            Paste the pack, or choose a file under {formatMegabytes(maxPackBytes)}. It is checked
+            here first, then again by the database.
           </p>
         </div>
 

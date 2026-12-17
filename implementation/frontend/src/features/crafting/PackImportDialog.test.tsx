@@ -209,6 +209,24 @@ describe('PackImportDialog', () => {
     expect(await screen.findByText(/up to 120 characters/)).toBeVisible()
     expect(importButton()).toBeDisabled()
   })
+
+  it('reads a pack file over 1 MB and refuses one of 5 MB or more', async () => {
+    const { user } = setup()
+    await waitFor(() => expect(screen.queryByText(/Reading the library/)).not.toBeInTheDocument())
+    const upload = screen.getByLabelText('Or upload a file')
+
+    const tooBig = new File(['x'], 'huge.json', { type: 'application/json' })
+    Object.defineProperty(tooBig, 'size', { value: 5_000_000 })
+    await user.upload(upload, tooBig)
+    expect(await screen.findByRole('alert')).toHaveTextContent('under 5 MB')
+    expect(field()).toHaveValue('')
+
+    const big = new File([wyvernText()], 'wyvern.json', { type: 'application/json' })
+    Object.defineProperty(big, 'size', { value: 2_000_000 })
+    await user.upload(upload, big)
+    await waitFor(() => expect(field()).toHaveValue(wyvernText()))
+    expect(await screen.findByText(/Ready to import: Wyvern Components/)).toBeVisible()
+  })
 })
 
 describe('describeImport', () => {

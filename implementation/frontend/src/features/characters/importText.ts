@@ -2,6 +2,11 @@
 
 export const maxDocumentBytes = 1_000_000
 
+/** A byte limit as the copy states it: 1_000_000 -> "1 MB". */
+export function formatMegabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toLocaleString('en-US')} MB`
+}
+
 export const documentFormats = {
   character: 'the-goobers-guide-character',
   update: 'the-goobers-guide-character-update',
@@ -25,11 +30,15 @@ const fence = /^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```$/
 /**
  * Reads pasted or uploaded text as one JSON value. Outside writing assistants often wrap their
  * answer in a Markdown code fence, so a single surrounding fence is removed; nothing else is
- * interpreted. The text is never executed or rendered.
+ * interpreted. The text is never executed or rendered. `maxBytes` defaults to the shared 1 MB
+ * limit; crafting packs pass their own, larger one.
  */
-export function readJsonDocument(text: string): JsonRead {
-  if (new TextEncoder().encode(text).length >= maxDocumentBytes) {
-    return { ok: false, message: 'This file is too large. Use a document under 1 MB.' }
+export function readJsonDocument(text: string, maxBytes: number = maxDocumentBytes): JsonRead {
+  if (new TextEncoder().encode(text).length >= maxBytes) {
+    return {
+      ok: false,
+      message: `This file is too large. Use a document under ${formatMegabytes(maxBytes)}.`,
+    }
   }
   let source = text.trim()
   if (source === '') return { ok: false, message: 'Paste a document first.' }

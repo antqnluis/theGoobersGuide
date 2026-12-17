@@ -3,6 +3,7 @@ import {
   craftingLimits,
   emptySnapshot,
   gpToCp,
+  maxPackBytes,
   parseCraftingPack,
   type LibrarySnapshot,
 } from './craftingPack'
@@ -69,6 +70,15 @@ describe('parseCraftingPack envelope', () => {
   it('removes a single Markdown fence', () => {
     const result = parseCraftingPack('```json\n' + wyvernText() + '\n```')
     expect(result).toMatchObject({ kind: 'parsed', issues: [] })
+  })
+
+  it('reads a pack larger than other imports allow, up to its own 5 MB limit', () => {
+    const padded = wyvernText() + ' '.repeat(2_000_000)
+    expect(parseCraftingPack(padded)).toMatchObject({ kind: 'parsed', issues: [] })
+    expect(parseCraftingPack(wyvernText() + ' '.repeat(maxPackBytes))).toEqual({
+      kind: 'rejected',
+      message: 'This file is too large. Use a document under 5 MB.',
+    })
   })
 
   it.each([

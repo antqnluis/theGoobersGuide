@@ -66,6 +66,12 @@ export const craftingLimits = {
   importLabel: 120,
 } as const
 
+/**
+ * The largest pack text, in bytes. A big library (up to 2,000 items and 2,000 recipes, with long
+ * descriptions) outgrows the 1 MB other imports allow, so packs get their own limit.
+ */
+export const maxPackBytes = 5_000_000
+
 /** The 2024 DMG crafting guideline per rarity, in gold (plan §2.5); a hint only. */
 export const rarityGuidelines: Partial<Record<ItemRarity, { costGp: number; workdays: number }>> = {
   common: { costGp: 50, workdays: 5 },
@@ -610,7 +616,7 @@ export function parseCraftingPack(
   text: string,
   library: LibrarySnapshot = emptySnapshot,
 ): PackParse {
-  const read = readJsonDocument(text)
+  const read = readJsonDocument(text, maxPackBytes)
   if (!read.ok) return { kind: 'rejected', message: read.message }
   const envelope = checkEnvelope(
     read.value,
