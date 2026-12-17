@@ -53,7 +53,7 @@ export function groupNotes<T extends Pick<NoteSummary, 'updated_at' | 'id' | 'vi
 export function noteAuthorLabel(
   authorId: string,
   userId: string,
-  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[],
+  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[],
 ) {
   if (authorId === userId) return 'You'
   const member = roster.find((row) => row.profile_id === authorId)
@@ -87,7 +87,7 @@ export function relativeTime(iso: string, now: Date = new Date()) {
 export function noteEditedLabel(
   note: Pick<NoteSummary, 'updated_by' | 'updated_at'>,
   userId: string,
-  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[],
+  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[],
   now: Date = new Date(),
 ) {
   const when = relativeTime(note.updated_at, now)

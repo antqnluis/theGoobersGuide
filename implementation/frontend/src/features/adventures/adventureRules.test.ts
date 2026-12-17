@@ -486,7 +486,7 @@ describe('shareRequestLabel', () => {
           ],
         },
         userId,
-        [...roster, { profile_id: 'bram', username: 'bram', display_name: 'Bram' }],
+        [...roster, { profile_id: 'bram', username: 'bram', character_name: 'Bram' }],
       ),
     ).toBe('Mira and Bram want to share this with the party')
     expect(shareRequestLabel({ participants: [participant()] }, userId, roster)).toBe(

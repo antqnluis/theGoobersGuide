@@ -190,7 +190,6 @@ export type RosterMember = {
   profile_id: string
   role: string
   username: string | null
-  display_name?: string | null
 }
 
 export type SeatedMember = {
@@ -199,15 +198,14 @@ export type SeatedMember = {
   label: string
 }
 
-export function memberLabel(member: RosterMember) {
-  return member.username || (member.role === 'owner' ? 'Campaign owner' : 'Player')
-}
+/** What a seat is called when its player has no active character. */
+export const lostSoulLabel = 'Lost Soul'
 
 /**
  * Seats up to ten real roster members around the fire. The owner sits first and
  * the rest follow in profile order, so seating is stable between loads. The
  * remainder is reported as a count for the "+N" marker. A seat is named for the player's
- * active character when `characterNames` has one for them, and for the player otherwise.
+ * active character when `characterNames` has one for them, and as a Lost Soul otherwise.
  */
 export function seatParty(
   roster: readonly RosterMember[],
@@ -221,7 +219,7 @@ export function seatParty(
   const seated: SeatedMember[] = ordered.slice(0, partySeats.length).map((member, index) => ({
     member,
     seat: partySeats[index],
-    label: characterNames?.get(member.profile_id) ?? memberLabel(member),
+    label: characterNames?.get(member.profile_id) ?? lostSoulLabel,
   }))
   return { seated, overflow: Math.max(0, ordered.length - partySeats.length) }
 }

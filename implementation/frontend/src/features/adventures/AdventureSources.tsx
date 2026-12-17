@@ -7,7 +7,7 @@ import { appliedSummary } from './handoffRules'
 import { deleteHandoff, handoffError, type HandoffRecord } from './handoffService'
 import type { CampaignRosterMember } from '../campaigns/campaignTypes'
 
-type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 

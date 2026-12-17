@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { MembershipAction, MembershipConfirmation } from './useCampaignMembership'
-import { memberHandle, memberLabel } from './memberName'
+import { memberHandle, memberLabel, memberName } from './memberName'
 import type { CampaignRosterMember } from './campaignTypes'
 import { CharacterBadges, CharacterMedallion } from '../characters/CharacterBadges'
 import { CampPanel } from './camp/CampPanel'
@@ -228,9 +228,7 @@ export function CampaignPartyMembers({
                 >
                   <span className="campaign-member-list__who">
                     <span>
-                      {member.display_name ||
-                        member.username ||
-                        (member.role === 'owner' ? 'Campaign owner' : 'Player')}
+                      {memberName(member)}
                       {memberHandle(member) && (
                         <small className="campaign-member-list__handle">
                           {' '}
@@ -240,14 +238,10 @@ export function CampaignPartyMembers({
                     </span>
                     {charactersStatus === 'success' && (
                       <span className="campaign-member-list__character">
-                        {partyCharacter ? (
-                          <>
-                            <strong>{partyCharacter.name}</strong>
-                            <small> {describeCharacter(partyCharacter)}</small>
-                          </>
-                        ) : (
-                          'No character in the party'
-                        )}
+                        {/* The row is already named for this character, so only describe it. */}
+                        {partyCharacter
+                          ? describeCharacter(partyCharacter)
+                          : 'No character in the party'}
                       </span>
                     )}
                   </span>

@@ -45,6 +45,7 @@ import { useCampBackground, useCampHue } from './camp/useCampBackground'
 import { galaxyPlanetsOptions } from './galaxyPlanets'
 import { planetAppearance, planetAppearanceForSlot } from './planetModel'
 import { getCampaign, getCampaignRoster } from './campaignService'
+import { memberName, withCharacterNames } from './memberName'
 import { useCampaignLive } from './useCampaignLive'
 import { useCampaignManagement } from './useCampaignManagement'
 import { useCampaignMembership, type MembershipConfirmation } from './useCampaignMembership'
@@ -199,7 +200,11 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   )
   const isOwner = Boolean(campaign && campaign.owner_id === session?.user.id)
   const rosterData = rosterQuery.data
-  const roster = useMemo(() => rosterData ?? [], [rosterData])
+  // Players are named for their active character in this campaign, or as a Lost Soul.
+  const roster = useMemo(
+    () => withCharacterNames(rosterData ?? [], characterNames),
+    [rosterData, characterNames],
+  )
   // The dice roll at this table: the server makes and shares the rolls, and the log names players
   // and their characters from what this member can read.
   const diceScope = useMemo(
@@ -208,12 +213,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         ? {
             campaignId,
             userId,
-            memberNames: new Map(
-              roster.map((member) => [
-                member.profile_id,
-                member.display_name || member.username || 'A player',
-              ]),
-            ),
+            memberNames: new Map(roster.map((member) => [member.profile_id, memberName(member)])),
             characterNames: new Map(
               (charactersData ?? []).map((character) => [character.id, character.name]),
             ),

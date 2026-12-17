@@ -738,7 +738,7 @@ test('display names are bounded and can only be changed by their owner', async (
   ).toBe('t')
 })
 
-test('a player sets a display name in the header and members see it in the Party', async ({
+test('members are named in the Party by their active character, or as a Lost Soul', async ({
   page,
 }) => {
   test.setTimeout(90_000)
@@ -746,7 +746,7 @@ test('a player sets a display name in the header and members see it in the Party
   const { owner, guest } = players
   const ids: string[] = []
   try {
-    const campaignId = await createCampaign(owner, 'M1 display name')
+    const campaignId = await createCampaign(owner, 'M1 character names')
     ids.push(campaignId)
     await invite(owner, campaignId, guest)
 
@@ -757,33 +757,27 @@ test('a player sets a display name in the header and members see it in the Party
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page).toHaveURL(/\/app\/campaigns$/)
 
+    // The header names the account; there is no display name to edit.
     const account = page.locator('.workspace-account')
-    await account.getByRole('button', { name: new RegExp(guest.username) }).click()
-    await page.getByLabel('Display name', { exact: true }).fill('Aria the Bold')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(account.getByRole('button', { name: /Aria the Bold/ })).toBeVisible()
+    await expect(account.getByText(guest.username, { exact: true })).toBeVisible()
 
-    // Persisted: visible to the owner through the database, and after a reload.
-    const { data } = await owner.client.rpc('get_campaign_party', { p_campaign_id: campaignId })
-    expect(
-      (data as { username: string; display_name: string | null }[]).find(
-        (row) => row.username === guest.username,
-      )?.display_name,
-    ).toBe('Aria the Bold')
-
+    // Nobody has a character yet: both players are Lost Souls.
     await page.goto(`/app/campaigns/${campaignId}`)
-    await expect(account.getByRole('button', { name: /Aria the Bold/ })).toBeVisible()
     await page.getByRole('button', { name: 'Party', exact: true }).click()
-    const list = page.getByRole('list').filter({ hasText: owner.username })
-    await expect(list.getByText('Aria the Bold')).toBeVisible()
-    await expect(list.locator('.campaign-member-list__handle')).toHaveText(guest.username)
+    const names = page.locator('.campaign-member-list__who > span:first-child')
+    const lostSouls = names.filter({ hasText: /^Lost Soul/ })
+    await expect(lostSouls).toHaveCount(2)
 
-    // Clearing the name falls back to the username.
-    await page.getByRole('button', { name: 'Back to camp' }).click()
-    await account.getByRole('button', { name: /Aria the Bold/ }).click()
-    await page.getByLabel('Display name', { exact: true }).fill('')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(account.getByRole('button', { name: new RegExp(guest.username) })).toBeVisible()
+    // The owner makes a character, and the guest sees the owner by its name after a reload.
+    const { error } = await owner.client.rpc('create_character', {
+      p_campaign_id: campaignId,
+      p_name: 'Brand the Warden',
+    })
+    expect(error).toBeNull()
+    await page.reload()
+    await page.getByRole('button', { name: 'Party', exact: true }).click()
+    await expect(names.filter({ hasText: /^Brand the Warden/ })).toHaveCount(1)
+    await expect(lostSouls).toHaveCount(1)
   } finally {
     await cleanup(players, ids)
   }

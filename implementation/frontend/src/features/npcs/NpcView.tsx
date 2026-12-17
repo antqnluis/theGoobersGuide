@@ -49,7 +49,7 @@ export function NpcView({
   /** Resolves to whether the change took effect. */
   onVisibility: (visibility: 'private' | 'campaign') => Promise<boolean>
   pendingAction: NpcAction | null
-  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
   userId: string
 }) {
   const [confirming, setConfirming] = useState<Confirming>(null)

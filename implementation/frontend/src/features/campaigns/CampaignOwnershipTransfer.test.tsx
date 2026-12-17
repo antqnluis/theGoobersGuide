@@ -60,9 +60,9 @@ describe('CampaignOwnershipTransfer', () => {
     render(<Harness onTransfer={vi.fn()} />)
     const button = screen.getByRole('button', { name: 'Transfer ownership' })
     expect(screen.getAllByRole('radio')).toHaveLength(2)
-    expect(screen.getByRole('radio', { name: 'this player' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: 'Lost Soul' })).toBeVisible()
     expect(button).toBeDisabled()
-    await user.click(screen.getByRole('radio', { name: 'player_two' }))
+    await user.click(screen.getByRole('radio', { name: 'Lost Soul (player_two)' }))
     expect(button).toBeEnabled()
   })
 
@@ -70,15 +70,15 @@ describe('CampaignOwnershipTransfer', () => {
     const user = userEvent.setup()
     const onTransfer = vi.fn()
     render(<Harness onTransfer={onTransfer} />)
-    await user.click(screen.getByRole('radio', { name: 'player_two' }))
+    await user.click(screen.getByRole('radio', { name: 'Lost Soul (player_two)' }))
     await user.click(screen.getByRole('button', { name: 'Transfer ownership' }))
 
     expect(screen.getByRole('group', { name: 'Confirm ownership transfer' })).toHaveTextContent(
-      "Make player_two the owner of The Red Hand? You'll become a regular member and will no longer be able to edit, delete, or invite players to this campaign.",
+      "Make Lost Soul (player_two) the owner of The Red Hand? You'll become a regular member and will no longer be able to edit, delete, or invite players to this campaign.",
     )
     expect(screen.getByRole('button', { name: 'Yes, transfer ownership' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Yes, transfer ownership' }))
-    expect(onTransfer).toHaveBeenCalledWith('ally', 'player_two')
+    expect(onTransfer).toHaveBeenCalledWith('ally', 'Lost Soul (player_two)')
   })
 
   it('distinguishes members with the same display name when choosing and confirming', async () => {
@@ -86,8 +86,8 @@ describe('CampaignOwnershipTransfer', () => {
     const onTransfer = vi.fn()
     const members: CampaignRosterMember[] = [
       roster[0],
-      { ...roster[1], display_name: 'Aria' },
-      { ...roster[2], username: 'player_three', display_name: 'Aria' },
+      { ...roster[1], character_name: 'Aria' },
+      { ...roster[2], username: 'player_three', character_name: 'Aria' },
     ]
     render(<Harness members={members} onTransfer={onTransfer} />)
 
@@ -106,7 +106,7 @@ describe('CampaignOwnershipTransfer', () => {
     const user = userEvent.setup()
     const onTransfer = vi.fn()
     render(<Harness onTransfer={onTransfer} />)
-    await user.click(screen.getByRole('radio', { name: 'player_two' }))
+    await user.click(screen.getByRole('radio', { name: 'Lost Soul (player_two)' }))
     await user.click(screen.getByRole('button', { name: 'Transfer ownership' }))
     await user.click(screen.getByRole('button', { name: 'Keep ownership' }))
     expect(

@@ -12,9 +12,9 @@ import type { Note, NoteSummary } from './noteTypes'
 
 const me = 'user-me'
 const roster = [
-  { profile_id: me, username: 'me', display_name: null },
-  { profile_id: 'mira', username: 'mira_1', display_name: 'Mira' },
-  { profile_id: 'bo', username: 'bo', display_name: null },
+  { profile_id: me, username: 'me', character_name: null },
+  { profile_id: 'mira', username: 'mira_1', character_name: 'Mira' },
+  { profile_id: 'bo', username: 'bo', character_name: null },
 ]
 const now = new Date('2026-11-16T12:00:00Z')
 
@@ -101,10 +101,10 @@ describe('filterNotes', () => {
 })
 
 describe('noteAuthorLabel', () => {
-  it('says You for the viewer, the display name or username for members, and a former member otherwise', () => {
+  it('says You for the viewer, the character name or Lost Soul for members, and a former member otherwise', () => {
     expect(noteAuthorLabel(me, me, roster)).toBe('You')
     expect(noteAuthorLabel('mira', me, roster)).toBe('Mira')
-    expect(noteAuthorLabel('bo', me, roster)).toBe('bo')
+    expect(noteAuthorLabel('bo', me, roster)).toBe('Lost Soul')
     expect(noteAuthorLabel('gone', me, roster)).toBe('A former member')
   })
 })

@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { useArrival } from '../arrival/useArrival'
 import { DiceDock } from '../dice/DiceDock'
-import { AccountDisplayName } from './AccountDisplayName'
 import { useAuth } from './useAuth'
 import { signOutFromAuth } from './authService'
 import { isInternalEmail } from './authValidation'
@@ -86,11 +85,9 @@ export function AuthAppShell() {
           </div>
           <div className="workspace-account">
             {isCamp && <div className="camp-header-slot" id="camp-header-slot" />}
-            <AccountDisplayName
-              fallbackName={accountName}
-              title={isGalaxy || isCamp ? accountName : undefined}
-              userId={session?.user.id ?? ''}
-            />
+            <span className="account-name" title={isGalaxy || isCamp ? accountName : undefined}>
+              {accountName}
+            </span>
             <button
               className="auth-button auth-button--secondary"
               disabled={isPending}

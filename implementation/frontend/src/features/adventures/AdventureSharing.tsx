@@ -11,7 +11,7 @@ import {
 import type { AdventureDetail } from './adventureTypes'
 import type { AdventureAction, AdventureResult } from './useAdventureActions'
 
-type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+type Roster = readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
 
 type Confirmation = 'share' | 'stop'
 

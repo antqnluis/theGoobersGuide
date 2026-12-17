@@ -668,7 +668,7 @@ describe('participants in an open adventure', () => {
           onScreenChange={setScreen}
           roster={[
             ...roster,
-            { profile_id: 'bram', role: 'member', username: 'bram', display_name: 'Bram' },
+            { profile_id: 'bram', role: 'member', username: 'bram', character_name: 'Bram' },
           ]}
           screen={screenState}
           userId={userId}

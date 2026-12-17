@@ -25,18 +25,22 @@ describe('partyFigures', () => {
     expect(partyFigures([])).toEqual({ figures: [], overflow: 0 })
   })
 
-  it('seats the owner first with real names and a seeded look per profile', () => {
+  it('seats the owner first with character names and a seeded look per profile', () => {
     const roster = [member(2), member(1, 'owner', 'game_master'), member(3, 'member', null)]
-    const { figures, overflow } = partyFigures(roster)
+    const names = new Map([
+      [roster[1].profile_id, 'Brand'],
+      [roster[0].profile_id, 'Wren'],
+    ])
+    const { figures, overflow } = partyFigures(roster, names)
     expect(overflow).toBe(0)
-    expect(figures.map(({ label }) => label)).toEqual(['game_master', 'player_2', 'Player'])
+    expect(figures.map(({ label }) => label)).toEqual(['Brand', 'Wren', 'Lost Soul'])
     expect(figures[0].id).toBe(roster[1].profile_id)
     expect(figures.map(({ x, y }) => ({ x, y }))).toEqual(partySeats.slice(0, 3))
     expect(figures[0].spriteId).toBe(spriteIdFor(figures[0].look))
-    expect(partyFigures(roster).figures).toEqual(figures)
+    expect(partyFigures(roster, names).figures).toEqual(figures)
   })
 
-  it("names a seat for its player's active character, and for the player otherwise", () => {
+  it("names a seat for its player's active character, and as a Lost Soul otherwise", () => {
     const roster = [member(1, 'owner', 'game_master'), member(2), member(3, 'member', null)]
     const names = new Map([
       [roster[0].profile_id, 'Brand'],
@@ -44,13 +48,13 @@ describe('partyFigures', () => {
     ])
     expect(partyFigures(roster, names).figures.map(({ label }) => label)).toEqual([
       'Brand',
-      'player_2',
+      'Lost Soul',
       'Wren',
     ])
     expect(partyFigures(roster, new Map()).figures.map(({ label }) => label)).toEqual([
-      'game_master',
-      'player_2',
-      'Player',
+      'Lost Soul',
+      'Lost Soul',
+      'Lost Soul',
     ])
   })
 
@@ -85,10 +89,6 @@ describe('partyFigures', () => {
     expect(figures[1].look).toEqual(chosen)
     expect(figures[1].spriteId).toBe(spriteIdFor(chosen))
     expect(figures[1].spriteId).not.toBe(defaults[1].spriteId)
-  })
-
-  it('labels an owner without a username as the campaign owner', () => {
-    expect(partyFigures([member(1, 'owner', null)]).figures[0].label).toBe('Campaign owner')
   })
 
   it('seats ten of 32 members and counts the rest', () => {

@@ -15,8 +15,11 @@ export type CampaignRosterMember = {
   profile_id: string
   role: CampaignRole
   username: string | null
-  /** The name the player chose to show other members; null falls back to the username. */
-  display_name?: string | null
+  /**
+   * The name of the player's active character in this campaign, filled in on the client from
+   * the campaign's characters. Players are named by their character; null reads as a Lost Soul.
+   */
+  character_name?: string | null
 }
 
 export type CampaignInput = {

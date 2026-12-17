@@ -13,7 +13,7 @@ import type {
   ShareState,
 } from './adventureTypes'
 
-type RosterEntry = Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>
+type RosterEntry = Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>
 
 export const adventureTypeLabels: Record<AdventureType, string> = {
   main: 'Main',

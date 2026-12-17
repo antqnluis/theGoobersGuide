@@ -35,7 +35,7 @@ export function AdventureObjectives({
   onToggle: (objectiveId: string, done: boolean) => Promise<AdventureResult<unknown>>
   pendingAction: AdventureAction | null
   pendingId: string | null
-  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'display_name'>[]
+  roster: readonly Pick<CampaignRosterMember, 'profile_id' | 'username' | 'character_name'>[]
   userId: string
   /** Source labels by handoff id, for "From handoff" on the rows a handoff created. */
   handoffLabels?: ReadonlyMap<string, string | null>

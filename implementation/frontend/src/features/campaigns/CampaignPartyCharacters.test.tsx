@@ -79,8 +79,9 @@ describe('Party panel characters', () => {
   it('lists each in-party character and counts the members who have one', () => {
     render(<Harness characters={[sorrel, brand]} />)
     expect(screen.getByText('2 of 3 members have a character in the party.')).toBeVisible()
-    expect(screen.getByText('Sorrel')).toBeVisible()
-    expect(screen.getByText(/Level 5 Gnome Wizard/)).toBeVisible()
+    // The row is named for the character, so the party line only describes it.
+    expect(screen.getByText('Level 5 Gnome Wizard')).toBeVisible()
+    expect(screen.queryByText('Sorrel')).toBeNull()
     expect(screen.getByText('No character in the party')).toBeVisible()
   })
 
