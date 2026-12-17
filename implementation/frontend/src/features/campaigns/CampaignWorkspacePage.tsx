@@ -354,7 +354,9 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
 
   return (
     <CampaignCamp
-      characterFolio={tentView.type === 'character' || tentView.type === 'edit'}
+      characterFolio={
+        tentView.type === 'character' || tentView.type === 'edit' || tentView.type === 'spells'
+      }
       partyFolio={partySheetId !== null}
       unsavedChanges={{
         overview: overviewDirty,

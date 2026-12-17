@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toCharacterMarkdown } from './characterMarkdown'
 import { character, item, sheet } from './characterTestData'
+import { newSpell } from './spellEntries'
 import { defaultSheetBody } from './characterValidation'
 
 describe('toCharacterMarkdown', () => {
@@ -207,5 +208,62 @@ describe('toCharacterMarkdown', () => {
     expect(markdown).toContain('# Multi Line')
     expect(markdown).toContain('| A\\|B | — | — | x y |')
     expect(markdown).toContain('| Pipe\\|Item | 1 | — | two lines |')
+  })
+})
+
+describe('spell slots in the Markdown', () => {
+  it('lists the slots by level above the spells', () => {
+    const markdown = toCharacterMarkdown(
+      character(),
+      sheet({
+        sheet: {
+          ...defaultSheetBody(),
+          spells: 'Cantrips: Light',
+          spell_slots: { '1': 4, '2': 3, '3': 2 },
+        },
+      }),
+      [],
+    )
+    expect(markdown).toContain(
+      '## Spells\n\nSpell slots: 1st × 4, 2nd × 3, 3rd × 2\n\nCantrips: Light',
+    )
+  })
+
+  it('writes the slots alone when there is no spell text, and nothing when there are none', () => {
+    const alone = toCharacterMarkdown(
+      character(),
+      sheet({ sheet: { ...defaultSheetBody(), spell_slots: { '1': 2 } } }),
+      [],
+    )
+    expect(alone).toContain('## Spells\n\nSpell slots: 1st × 2')
+    expect(toCharacterMarkdown(character(), sheet(), [])).not.toContain('Spell slots')
+  })
+})
+
+describe('spell list in the Markdown', () => {
+  it('lists the spells by level with their facts, before the notes', () => {
+    const markdown = toCharacterMarkdown(
+      character(),
+      sheet({
+        sheet: {
+          ...defaultSheetBody(),
+          spells: 'Cantrips: Mage Hand',
+          spell_list: [
+            {
+              ...newSpell('Fireball', 3),
+              damage: '8d6 fire',
+              range: '150 ft.',
+              concentration: false,
+              description: 'A bright\nstreak.',
+            },
+            newSpell('Light', 0),
+          ],
+        },
+      }),
+      [],
+    )
+    expect(markdown).toContain(
+      '### Cantrips\n\n- **Light**\n\n### 3rd level\n\n- **Fireball** (8d6 fire) — 150 ft. — A bright streak.\n\nCantrips: Mage Hand',
+    )
   })
 })

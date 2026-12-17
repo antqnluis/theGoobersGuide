@@ -58,6 +58,31 @@ export type CharacterAttack = {
   notes: string
 }
 
+export const spellSlotLevels = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
+export type SpellSlotLevel = (typeof spellSlotLevels)[number]
+/** Whole slots by spell level; a level with none is left out. */
+export type SpellSlots = Partial<Record<SpellSlotLevel, number>>
+
+/**
+ * One spell on the spell list. `level` 0 is a cantrip. `damage` is dice text such as "8d6 fire",
+ * which the spell page can roll; the other text fields are as written on the spell.
+ */
+export type CharacterSpell = {
+  /** A lowercase UUID, unique within the sheet; the database requires it. */
+  id: string
+  name: string
+  level: number
+  casting_time: string
+  range: string
+  components: string
+  duration: string
+  school: string
+  damage: string
+  description: string
+  concentration: boolean
+  ritual: boolean
+}
+
 /** Sheet body, version 1 (plan §5.1). Derived values are never stored. */
 export type CharacterSheetBody = {
   version: 1
@@ -67,6 +92,10 @@ export type CharacterSheetBody = {
   attacks: CharacterAttack[]
   features: string
   spells: string
+  /** The structured spells; `spells` stays as free-text spell notes. */
+  spell_list: CharacterSpell[]
+  /** The most slots the character has at each spell level. */
+  spell_slots: SpellSlots
   notes: string
   alignment: string
   experience: number | null
@@ -90,6 +119,8 @@ export type CharacterSheet = CharacterVitals &
     character_id: string
     updated_at: string
     sheet: CharacterSheetBody
+    /** Slots spent since the last long rest: a column, since it changes mid-session. */
+    spell_slots_used: SpellSlots
   }
 
 /** One coin change from the log: the net change and the balances after it. */

@@ -7,6 +7,7 @@ import { countCharacterAdventures } from '../adventures/adventureService'
 import { importCharacter } from './characterImportService'
 import { getCharacterSheet } from './characterService'
 import { campaignId, character, sheet, userId } from './characterTestData'
+import { defaultSheetBody } from './characterValidation'
 import type { CharacterSummary } from './characterTypes'
 import type { CharacterConfirmation } from './CharacterStatusControls'
 import { CharacterTent, type TentView } from './CharacterTent'
@@ -45,6 +46,7 @@ function makeActions(overrides: Record<string, unknown> = {}) {
     changeParty: vi.fn().mockResolvedValue(true),
     changeVisibility: vi.fn().mockResolvedValue(true),
     saveVitals: vi.fn().mockResolvedValue(true),
+    saveSlotsUsed: vi.fn().mockResolvedValue(true),
     saveSheet: vi.fn().mockResolvedValue(true),
     remove: vi.fn().mockResolvedValue(true),
     ...overrides,
@@ -233,7 +235,8 @@ describe('CharacterTent unsaved edits', () => {
     const out = setup({ characters: [character()] })
     await out.user.click(screen.getByRole('button', { name: 'Open Brand' }))
     await out.user.click(screen.getByRole('button', { name: 'Edit character' }))
-    await out.user.type(await screen.findByLabelText('Features and traits'), 'Second Wind')
+    await out.user.click(await screen.findByRole('button', { name: 'Notes' }))
+    await out.user.type(screen.getByLabelText('Features and traits'), 'Second Wind')
     return out
   }
 
@@ -242,7 +245,8 @@ describe('CharacterTent unsaved edits', () => {
     const { user } = setup({ characters: [character()], onDirtyChange })
     await user.click(screen.getByRole('button', { name: 'Open Brand' }))
     await user.click(screen.getByRole('button', { name: 'Edit character' }))
-    await user.type(await screen.findByLabelText('Features and traits'), 'x')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    await user.type(screen.getByLabelText('Features and traits'), 'x')
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
@@ -512,5 +516,38 @@ describe('CharacterTent import', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(onNotice).toHaveBeenCalledWith('Character imported.')
     expect(importCharacter).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('CharacterTent spell page', () => {
+  const withSpells = () =>
+    sheet({
+      sheet: {
+        ...defaultSheetBody(),
+        spells: 'Cantrips: Light\n1st level (2 slots): Shield, Magic Missile',
+      },
+    })
+
+  it('opens the spells on a page of their own from the Spells tab, and goes back', async () => {
+    vi.mocked(getCharacterSheet).mockResolvedValue(withSpells())
+    const { user } = setup({ characters: [character()] })
+    await user.click(screen.getByRole('button', { name: 'Open Brand' }))
+    await user.click(await screen.findByRole('button', { name: 'Spells' }))
+
+    expect(await screen.findByRole('heading', { name: 'Brand’s spells' })).toBeInTheDocument()
+    const slots = await screen.findByRole('region', { name: '1st level' })
+    expect(within(slots).getByText('2 slots')).toBeInTheDocument()
+    expect(within(slots).getByText('Magic Missile')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Current HP')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to character sheet' }))
+    expect(await screen.findByLabelText('Current HP')).toBeInTheDocument()
+  })
+
+  it('has no Spells tab for a character without spells', async () => {
+    const { user } = setup({ characters: [character()] })
+    await user.click(screen.getByRole('button', { name: 'Open Brand' }))
+    await screen.findByLabelText('Current HP')
+    expect(screen.queryByRole('button', { name: 'Spells' })).not.toBeInTheDocument()
   })
 })

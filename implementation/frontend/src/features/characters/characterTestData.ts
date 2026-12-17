@@ -39,6 +39,7 @@ export function sheet(overrides: Partial<CharacterSheet> = {}): CharacterSheet {
     gp: 0,
     updated_at: '2026-11-13T10:05:00+00:00',
     sheet: defaultSheetBody(),
+    spell_slots_used: {},
     ...overrides,
   }
 }

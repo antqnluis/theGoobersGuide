@@ -10,6 +10,7 @@ const depth: Record<TentView['type'], number> = {
   create: 1,
   character: 1,
   edit: 2,
+  spells: 2,
 }
 
 export function tentDirection(from: TentView, to: TentView): TentDirection {

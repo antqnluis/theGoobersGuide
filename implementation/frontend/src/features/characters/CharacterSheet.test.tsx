@@ -39,6 +39,7 @@ beforeEach(() => {
 function actions(overrides: Partial<SheetActions> = {}) {
   return {
     saveVitals: vi.fn().mockResolvedValue(true),
+    saveSlotsUsed: vi.fn().mockResolvedValue(true),
     saveSheet: vi.fn().mockResolvedValue(true),
     adjustCurrency: vi.fn().mockResolvedValue(true),
     addItem: vi.fn().mockResolvedValue(true),
@@ -206,6 +207,7 @@ describe('CharacterSheet (owner)', () => {
     await user.selectOptions(screen.getByLabelText('Stealth proficiency'), 'expertise')
     await user.click(screen.getByRole('button', { name: 'Add attack' }))
     await user.type(screen.getByLabelText('Attack 1 name'), 'Sword')
+    await user.click(screen.getByRole('button', { name: 'Notes' }))
     await user.type(screen.getByLabelText('Features and traits'), 'Second Wind')
     expect(save).toBeEnabled()
 
@@ -246,7 +248,8 @@ describe('CharacterSheet (owner)', () => {
   it('discards unsaved edits', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(sheet())
     const { user } = renderSheet()
-    const features = await screen.findByLabelText('Features and traits')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    const features = screen.getByLabelText('Features and traits')
     await user.type(features, 'Draft')
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(features).toHaveValue('')
@@ -257,7 +260,8 @@ describe('CharacterSheet (owner)', () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(sheet())
     const sheetActions = actions({ saveSheet: vi.fn().mockResolvedValue(false) })
     const { onNotice, user } = renderSheet({ sheetActions })
-    const features = await screen.findByLabelText('Features and traits')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    const features = screen.getByLabelText('Features and traits')
     await user.type(features, 'Draft')
     await user.click(screen.getByRole('button', { name: 'Save sheet' }))
     expect(features).toHaveValue('Draft')
@@ -267,10 +271,13 @@ describe('CharacterSheet (owner)', () => {
   it('does not lose a body draft when stats are saved elsewhere on the sheet', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(sheet())
     const { user } = renderSheet()
-    await user.type(await screen.findByLabelText('Features and traits'), 'Draft')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    await user.type(screen.getByLabelText('Features and traits'), 'Draft')
+    await user.click(screen.getByRole('button', { name: 'Stats' }))
     await user.clear(screen.getByLabelText('Speed'))
     await user.type(screen.getByLabelText('Speed'), '25')
     await user.click(screen.getByRole('button', { name: 'Save stats' }))
+    await user.click(screen.getByRole('button', { name: 'Notes' }))
     expect(screen.getByLabelText('Features and traits')).toHaveValue('Draft')
   })
 
@@ -304,10 +311,11 @@ describe('CharacterSheet (read-only)', () => {
       .getAllByRole('button')
       .filter((button) => !button.classList.contains('roll-button'))
     expect(controls.map((button) => button.textContent)).toEqual([
-      'Sheet',
+      'Stats',
+      'Coins',
+      'Inventory',
+      'Notes',
       'Export and history',
-      'Collapse features and notes',
-      'Collapse inventory',
     ])
     expect(screen.getByText('12 / 30')).toBeInTheDocument()
     expect(screen.getByText('30 ft.')).toBeInTheDocument()
@@ -379,11 +387,13 @@ describe('CharacterSheet save bar and unsaved edits', () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(sheet())
     const user = renderWithDirty(vi.fn())
     await user.type(await screen.findByLabelText('Speed'), '5')
+    await user.click(screen.getByRole('button', { name: 'Spells' }))
     await user.type(screen.getByRole('textbox', { name: 'Spells' }), 'Light')
     expect(screen.getByText('Unsaved stats and sheet changes')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
-    expect(screen.getByLabelText('Speed')).toHaveValue(30)
     expect(screen.getByRole('textbox', { name: 'Spells' })).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Stats' }))
+    expect(screen.getByLabelText('Speed')).toHaveValue(30)
     expect(screen.getByRole('button', { name: 'Save stats' })).toBeDisabled()
   })
 
@@ -403,7 +413,8 @@ describe('CharacterSheet save bar and unsaved edits', () => {
       </QueryClientProvider>,
     )
     const user = userEvent.setup()
-    await user.type(await screen.findByRole('textbox', { name: 'Spells' }), 'Light')
+    await user.click(await screen.findByRole('button', { name: 'Spells' }))
+    await user.type(screen.getByRole('textbox', { name: 'Spells' }), 'Light')
     view.unmount()
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
@@ -418,12 +429,19 @@ describe('CharacterSheet save bar and unsaved edits', () => {
     dock.remove()
   })
 
-  it('offers a jump to each section of the sheet', async () => {
+  it('shows one page of the sheet at a time, from its tab', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(sheet())
     const user = renderWithDirty(vi.fn())
     const nav = await screen.findByRole('navigation', { name: 'Sheet sections' })
-    await user.click(within(nav).getByRole('button', { name: 'Skills' }))
-    expect(screen.getByRole('heading', { name: 'Skills' })).toHaveFocus()
+    expect(within(nav).getByRole('button', { name: 'Stats' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('heading', { name: 'Skills' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Coins' })).not.toBeInTheDocument()
+    await user.click(within(nav).getByRole('button', { name: 'Coins' }))
+    expect(screen.getByRole('heading', { name: 'Coins' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Skills' })).not.toBeInTheDocument()
   })
 })
 
@@ -438,7 +456,8 @@ describe('CharacterSheet spells', () => {
 
   it('shows the spells as a spell book in the display view', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(withSpells())
-    renderSheet({ readOnly: true })
+    const { user } = renderSheet({ readOnly: true })
+    await user.click(await screen.findByRole('button', { name: 'Spells' }))
     const slots = await screen.findByRole('region', { name: '1st level' })
     expect(within(slots).getByText('2 slots')).toBeInTheDocument()
     expect(within(slots).getByText('Magic Missile')).toBeInTheDocument()
@@ -448,7 +467,8 @@ describe('CharacterSheet spells', () => {
   it('explains the format while editing and previews it', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(withSpells())
     const { user } = renderSheet()
-    const field = await screen.findByRole('textbox', { name: 'Spells' })
+    await user.click(await screen.findByRole('button', { name: 'Spells' }))
+    const field = screen.getByRole('textbox', { name: 'Spells' })
     expect(field).toHaveAccessibleDescription(/one group per line/i)
     await user.click(screen.getByText('Preview'))
     expect(screen.getByRole('region', { name: '1st level' })).toBeInTheDocument()
@@ -480,7 +500,8 @@ describe('CharacterSheet export and history', () => {
   it('is disabled while there are unsaved edits, and explains why', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     const { user } = renderSheet()
-    await user.type(await screen.findByLabelText('Notes and backstory'), ' more')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    await user.type(screen.getByLabelText('Notes and backstory'), ' more')
     await openTools(user, true)
     const button = await screen.findByRole('button', { name: 'Export Markdown' })
     expect(button).toBeDisabled()
@@ -517,7 +538,8 @@ describe('CharacterSheet export and history', () => {
   it('swaps the sheet for the tools and back, keeping unsaved edits', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     const { user } = renderSheet()
-    await user.type(await screen.findByLabelText('Notes and backstory'), ' more')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    await user.type(screen.getByLabelText('Notes and backstory'), ' more')
     const tools = screen.getByRole('button', { name: 'Import and export' })
     expect(tools).toHaveAttribute('aria-pressed', 'false')
     await user.click(tools)
@@ -525,14 +547,13 @@ describe('CharacterSheet export and history', () => {
     expect(screen.getByRole('heading', { name: 'Export and history' })).toBeInTheDocument()
     expect(screen.getByLabelText('Notes and backstory')).not.toBeVisible()
     expect(screen.getByText('Unsaved sheet changes')).toBeInTheDocument()
-    // A section tab brings the sheet back, with the edit still there.
-    await user.click(screen.getByRole('button', { name: 'Attacks' }))
+    // A tab brings the sheet back, with the edit still there.
+    await user.click(screen.getByRole('button', { name: 'Notes' }))
     expect(tools).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('heading', { name: 'Export and history' })).not.toBeInTheDocument()
     expect((screen.getByLabelText('Notes and backstory') as HTMLTextAreaElement).value).toContain(
       ' more',
     )
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Attacks' })).toHaveFocus())
   })
 
   it('reports a download that fails', async () => {
@@ -575,11 +596,10 @@ describe('CharacterSheet folding sections', () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     vi.mocked(listCharacterItems).mockResolvedValue([item({ name: 'Rope' })])
     const { user } = renderSheet({ readOnly: true })
-    const inventory = await screen.findByRole('button', { name: 'Collapse inventory' })
-    const notes = screen.getByRole('button', { name: 'Collapse features and notes' })
+    await user.click(await screen.findByRole('button', { name: 'Inventory' }))
+    const inventory = screen.getByRole('button', { name: 'Collapse inventory' })
     expect(inventory).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('Rope')).toBeVisible()
-    expect(screen.getByText('Rage')).toBeVisible()
 
     await user.click(inventory)
     expect(screen.getByRole('button', { name: 'Expand inventory' })).toHaveAttribute(
@@ -588,22 +608,19 @@ describe('CharacterSheet folding sections', () => {
     )
     expect(screen.getByText('Rope')).not.toBeVisible()
     expect(screen.getByRole('heading', { name: 'Inventory' })).toBeVisible()
-    expect(screen.getByText('Rage')).toBeVisible()
 
-    await user.click(notes)
+    await user.click(screen.getByRole('button', { name: 'Notes' }))
+    expect(screen.getByText('Rage')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Collapse features and notes' }))
     expect(screen.getByText('Rage')).not.toBeVisible()
     expect(screen.getByRole('heading', { name: 'Features and notes' })).toBeVisible()
-
-    await user.click(screen.getByRole('button', { name: 'Expand inventory' }))
-    await user.click(screen.getByRole('button', { name: 'Expand features and notes' }))
-    expect(screen.getByText('Rope')).toBeVisible()
-    expect(screen.getByText('Rage')).toBeVisible()
   })
 
   it('ties each button to the body it folds', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     const { user } = renderSheet({ readOnly: true })
-    const button = await screen.findByRole('button', { name: 'Collapse features and notes' })
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    const button = screen.getByRole('button', { name: 'Collapse features and notes' })
     const body = document.getElementById(button.getAttribute('aria-controls')!)!
     expect(body).toContainElement(screen.getByText('Rage'))
     await user.click(button)
@@ -613,7 +630,8 @@ describe('CharacterSheet folding sections', () => {
   it('keeps unsaved edits in a folded section, still unsaved and still blocking export', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     const { user } = renderSheet()
-    const notes = await screen.findByLabelText('Notes and backstory')
+    await user.click(await screen.findByRole('button', { name: 'Notes' }))
+    const notes = screen.getByLabelText('Notes and backstory')
     await user.type(notes, ' more')
     await user.click(screen.getByRole('button', { name: 'Collapse features and notes' }))
     expect(notes).not.toBeVisible()
@@ -631,8 +649,10 @@ describe('CharacterSheet folding sections', () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     vi.mocked(listCharacterItems).mockResolvedValue([item({ name: 'Rope' })])
     const { user } = renderSheet()
-    await user.click(await screen.findByRole('button', { name: 'Collapse inventory' }))
+    await user.click(await screen.findByRole('button', { name: 'Inventory' }))
+    await user.click(screen.getByRole('button', { name: 'Collapse inventory' }))
     expect(screen.queryByText('Rope')).not.toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Stats' }))
     await user.click(screen.getByRole('button', { name: 'Inventory' }))
     expect(screen.getByRole('button', { name: 'Collapse inventory' })).toBeInTheDocument()
     expect(screen.getByText('Rope')).toBeVisible()

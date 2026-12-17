@@ -1,6 +1,8 @@
+import { newSpell } from './spellEntries'
 import { inventoryLimits, normalizeItemInput, validateItemInput } from './inventoryValidation'
 import {
   abilityKeys,
+  spellSlotLevels,
   skillKeys,
   type AbilityKey,
   type CharacterAttack,
@@ -11,10 +13,13 @@ import {
   type CharacterPurse,
   type CharacterSheet,
   type CharacterSheetBody,
+  type CharacterSpell,
   type CharacterSummary,
   type CharacterVitals,
   type SkillKey,
   type SkillProficiency,
+  type SpellSlotLevel,
+  type SpellSlots,
 } from './characterTypes'
 import {
   defaultSheetBody,
@@ -75,6 +80,8 @@ const knownCharacterKeys = new Set([
   'attacks',
   'features',
   'spells',
+  'spell_slots',
+  'spell_list',
   'notes',
   'alignment',
   'experience',
@@ -183,6 +190,8 @@ export function parseCharacterDocument(text: string): CharacterDocumentResult {
       }
     }
   }
+  body.spell_list = readSpellEntries(reader, raw.spell_list)
+  body.spell_slots = readSlots(reader, raw.spell_slots)
   const alignment = reader.string(raw.alignment, 'character.alignment', 'Alignment')
   if (alignment !== undefined) {
     if (alignment.length > limits.alignment) {
@@ -479,6 +488,104 @@ function readItems(reader: Reader, raw: unknown): CharacterItemValues[] {
   })
 }
 
+const spellTextFields = [
+  ['casting_time', 'Casting time', limits.spellCastingTime],
+  ['range', 'Range', limits.spellRange],
+  ['components', 'Components', limits.spellComponents],
+  ['duration', 'Duration', limits.spellDuration],
+  ['school', 'School', limits.spellSchool],
+  ['damage', 'Damage', limits.spellDamage],
+  ['description', 'Description', limits.spellDescription],
+] as const
+const spellKeys = new Set([
+  'name',
+  'level',
+  'concentration',
+  'ritual',
+  ...spellTextFields.map(([field]) => field),
+])
+
+function readSpellEntries(reader: Reader, raw: unknown): CharacterSpell[] {
+  if (raw === undefined || raw === null) return []
+  if (!Array.isArray(raw)) {
+    reader.issue('character.spell_list', 'The spell list must be a list.')
+    return []
+  }
+  if (raw.length > limits.spells) {
+    reader.issue('character.spell_list', `Add up to ${limits.spells} spells.`)
+  }
+  return raw.slice(0, limits.spells).flatMap((entry, index) => {
+    const base = `character.spell_list[${index}]`
+    if (!isRecord(entry)) {
+      reader.issue(base, 'Each spell must be an object.')
+      return []
+    }
+    reader.ignoreUnknown(entry, spellKeys, base)
+    const spell = newSpell('', 0)
+    const name = reader.string(entry.name, `${base}.name`, 'Name')
+    if (name === undefined || name.trim() === '') {
+      reader.issue(`${base}.name`, 'Every spell needs a name.')
+    } else if (name.length > limits.spellName) {
+      reader.issue(`${base}.name`, `Spell names can be up to ${limits.spellName} characters.`)
+    } else {
+      spell.name = name.trim()
+    }
+    if (entry.level !== undefined) {
+      const level = reader.integer(entry.level, `${base}.level`, 'Level')
+      if (level !== undefined) {
+        if (level < 0 || level > limits.spellLevelMax) {
+          reader.issue(`${base}.level`, 'A spell’s level is from 0 (cantrip) to 9.')
+        } else {
+          spell.level = level
+        }
+      }
+    }
+    for (const [field, label, max] of spellTextFields) {
+      const value = reader.string(entry[field], `${base}.${field}`, label)
+      if (value === undefined) continue
+      if (value.length > max) {
+        reader.issue(`${base}.${field}`, `${label} can be up to ${max} characters.`)
+      } else {
+        spell[field] = value
+      }
+    }
+    for (const flag of ['concentration', 'ritual'] as const) {
+      if (entry[flag] === undefined) continue
+      if (typeof entry[flag] !== 'boolean') {
+        reader.issue(`${base}.${flag}`, `${capitalize(flag)} must be true or false.`)
+      } else {
+        spell[flag] = entry[flag]
+      }
+    }
+    return [spell]
+  })
+}
+
+function readSlots(reader: Reader, raw: unknown): SpellSlots {
+  const slots: SpellSlots = {}
+  if (raw === undefined || raw === null) return slots
+  if (!isRecord(raw)) {
+    reader.issue('character.spell_slots', 'Spell slots must be an object of slots by spell level.')
+    return slots
+  }
+  for (const [key, value] of Object.entries(raw)) {
+    const path = `character.spell_slots.${key}`
+    if (!spellSlotLevels.includes(key as SpellSlotLevel)) {
+      reader.issue(path, `“${key}” isn’t a spell level. Use "1" to "9".`)
+    } else if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > limits.spellSlotsMax
+    ) {
+      reader.issue(path, `Enter a whole number from 0 to ${limits.spellSlotsMax}.`)
+    } else if (value > 0) {
+      slots[key as SpellSlotLevel] = value
+    }
+  }
+  return slots
+}
+
 function readCoins(reader: Reader, raw: unknown): CharacterPurse {
   const coins: CharacterPurse = { cp: 0, sp: 0, gp: 0 }
   if (raw === undefined) return coins
@@ -535,6 +642,8 @@ export type CharacterDocument = {
     attacks: Array<Omit<CharacterAttack, 'id'> & { id?: string }>
     features: string
     spells: string
+    spell_list: Array<Omit<CharacterSpell, 'id'> & { id?: string }>
+    spell_slots: SpellSlots
     notes: string
     alignment: string
     experience: number | null
@@ -584,6 +693,11 @@ export function toCharacterDocument(
       })),
       features: sheet.sheet.features,
       spells: sheet.sheet.spells,
+      spell_list: sheet.sheet.spell_list.map(({ id, ...spell }) => ({
+        ...(withIds ? { id } : {}),
+        ...spell,
+      })),
+      spell_slots: { ...sheet.sheet.spell_slots },
       notes: sheet.sheet.notes,
       alignment: sheet.sheet.alignment,
       experience: sheet.sheet.experience,

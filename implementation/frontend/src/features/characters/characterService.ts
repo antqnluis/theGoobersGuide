@@ -9,20 +9,28 @@ import type {
   CharacterSummary,
   CharacterVitals,
   SheetVisibility,
+  SpellSlots,
 } from './characterTypes'
-import { normalizeSheet, portraitExtension } from './characterValidation'
+import { normalizeSheet, portraitExtension, readSpellSlots } from './characterValidation'
 
 type Functions = Database['public']['Functions']
 
 const summaryFields =
   'id,campaign_id,owner_id,name,species,class_name,subclass,background,level,status,in_party,sheet_visibility,portrait_path,status_changed_at,created_at,updated_at'
 const sheetFields =
-  'character_id,max_hp,current_hp,temp_hp,armor_class,speed,cp,sp,gp,sheet,updated_at'
+  'character_id,max_hp,current_hp,temp_hp,armor_class,speed,cp,sp,gp,sheet,spell_slots_used,updated_at'
 
-type SheetRow = Omit<CharacterSheet, 'sheet'> & { sheet: unknown }
+type SheetRow = Omit<CharacterSheet, 'sheet' | 'spell_slots_used'> & {
+  sheet: unknown
+  spell_slots_used: unknown
+}
 
 function toSheet(row: SheetRow): CharacterSheet {
-  return { ...row, sheet: normalizeSheet(row.sheet) }
+  return {
+    ...row,
+    sheet: normalizeSheet(row.sheet),
+    spell_slots_used: readSpellSlots(row.spell_slots_used),
+  }
 }
 
 /** A write the database accepted but matched no row, so RLS hid it from this account. */
@@ -128,6 +136,23 @@ export async function updateCharacterVitals(
   const { data, error } = await supabase
     .from('character_sheets')
     .update(patch)
+    .eq('character_id', characterId)
+    .select(sheetFields)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) throw denied('sheet_unavailable')
+  return toSheet(data as SheetRow)
+}
+
+/** Records the slots spent (last write wins; only the owner writes). */
+export async function updateSpellSlotsUsed(
+  characterId: string,
+  used: SpellSlots,
+): Promise<CharacterSheet> {
+  const { data, error } = await supabase
+    .from('character_sheets')
+    .update({ spell_slots_used: used })
     .eq('character_id', characterId)
     .select(sheetFields)
     .maybeSingle()

@@ -6,6 +6,7 @@ import { CharacterForm } from './CharacterForm'
 import { CharacterImportDialog } from './CharacterImportDialog'
 import { CharacterPortraitEditor } from './CharacterPortraitEditor'
 import { CharacterSheet } from './CharacterSheet'
+import { CharacterSpellPage } from './CharacterSpellPage'
 import { CharacterStatusControls, type CharacterConfirmation } from './CharacterStatusControls'
 import { describeCharacter } from './characterDisplay'
 import type { CharacterDetails, CharacterStatus, CharacterSummary } from './characterTypes'
@@ -24,6 +25,8 @@ export type TentView =
   | { type: 'character'; id: string }
   /** Everything editable about a character: details, vitals, and the sheet. */
   | { type: 'edit'; id: string }
+  /** The character's spells, on a page of their own. */
+  | { type: 'spells'; id: string }
 
 type CharacterTentProps = {
   campaignId: string
@@ -211,6 +214,7 @@ export function CharacterTent({
 
   const sheetOpen = status === 'success' && current.type === 'character' && selected
   const editOpen = status === 'success' && current.type === 'edit' && selected
+  const spellsOpen = status === 'success' && current.type === 'spells' && selected
   const errorAlert = actions.error && (
     <p className="journal-alert" role="alert">
       <PixelIcon name="flame" />
@@ -324,6 +328,7 @@ export function CharacterTent({
             dock={dock}
             onDirtyChange={reportDirty('sheet')}
             onNotice={onNotice}
+            onOpenSpells={() => go({ type: 'spells', id: selected.id })}
             quickHp
             readOnly
             userId={userId}
@@ -337,6 +342,31 @@ export function CharacterTent({
             {errorAlert}
             <div ref={setDock} />
           </div>
+        </section>
+      )}
+
+      {spellsOpen && (
+        <section aria-labelledby="character-spells-heading" className="folio tent-turn">
+          <header className="folio-head folio-head--edit">
+            <button
+              className="journal-button journal-button--ghost folio-head__back"
+              disabled={busy}
+              onClick={() => go({ type: 'character', id: selected.id })}
+              type="button"
+            >
+              Back to character sheet
+            </button>
+            <div className="folio-head__identity">
+              <CharacterMedallion character={selected} size={56} />
+              <div className="folio-head__names">
+                <h3 id="character-spells-heading" ref={subRef} tabIndex={-1}>
+                  {selected.name}’s spells
+                </h3>
+                <p className="folio-head__meta">{describeCharacter(selected)}</p>
+              </div>
+            </div>
+          </header>
+          <CharacterSpellPage actions={actions} character={selected} userId={userId} />
         </section>
       )}
 

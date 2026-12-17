@@ -1,14 +1,18 @@
 import {
   abilityKeys,
   skillKeys,
+  spellSlotLevels,
   type AbilityKey,
   type CharacterAttack,
   type CharacterDetails,
   type CharacterDetailsInput,
+  type CharacterSpell,
   type CharacterSheetBody,
   type CharacterVitals,
   type SkillKey,
   type SkillProficiency,
+  type SpellSlotLevel,
+  type SpellSlots,
 } from './characterTypes'
 
 /** Mirrors the database CHECK constraints and RPC checks (plan §2.1, §2.2, §5.2). */
@@ -26,6 +30,17 @@ export const limits = {
   attackNotes: 200,
   text: 8000,
   alignment: 40,
+  spells: 60,
+  spellName: 80,
+  spellCastingTime: 40,
+  spellRange: 40,
+  spellComponents: 60,
+  spellDuration: 40,
+  spellSchool: 40,
+  spellDamage: 60,
+  spellDescription: 800,
+  spellLevelMax: 9,
+  spellSlotsMax: 99,
   experienceMax: 1_000_000,
   // The database allows 65,536 bytes of jsonb text, which spaces out ": " and ", ".
   sheetBytes: 60_000,
@@ -136,6 +151,8 @@ export function defaultSheetBody(): CharacterSheetBody {
     attacks: [],
     features: '',
     spells: '',
+    spell_list: [],
+    spell_slots: {},
     notes: '',
     alignment: '',
     experience: null,
@@ -220,6 +237,8 @@ export function normalizeSheet(raw: unknown): CharacterSheetBody {
   body.features = text(raw.features, limits.text)
   body.spells = text(raw.spells, limits.text)
   body.notes = text(raw.notes, limits.text)
+  body.spell_list = readSpellList(raw.spell_list)
+  body.spell_slots = readSpellSlots(raw.spell_slots)
   body.alignment = text(raw.alignment, limits.alignment)
 
   if (
@@ -273,6 +292,36 @@ export function validateSheetBody(body: CharacterSheetBody): SheetBodyErrors {
       errors.push(`${label} can be up to ${limits.text.toLocaleString('en-US')} characters.`)
     }
   }
+  if (body.spell_list.length > limits.spells) {
+    errors.push(`Add up to ${limits.spells} spells.`)
+  }
+  if (body.spell_list.some((spell) => spell.name.trim() === '')) {
+    errors.push('Every spell needs a name.')
+  }
+  if (
+    body.spell_list.some(
+      (spell) =>
+        !Number.isInteger(spell.level) || spell.level < 0 || spell.level > limits.spellLevelMax,
+    )
+  ) {
+    errors.push('Spell levels must be whole numbers from 0 (cantrip) to 9.')
+  }
+  if (body.spell_list.some(spellTooLong)) {
+    errors.push(
+      `A spell's name can be up to ${limits.spellName} characters, its description ${limits.spellDescription}, its components and damage ${limits.spellComponents}, and its casting time, range, duration and school ${limits.spellCastingTime}.`,
+    )
+  }
+  if (
+    Object.entries(body.spell_slots).some(
+      ([level, count]) =>
+        !spellSlotLevels.includes(level as SpellSlotLevel) ||
+        !Number.isInteger(count) ||
+        count < 0 ||
+        count > limits.spellSlotsMax,
+    )
+  ) {
+    errors.push(`Spell slots must be whole numbers between 0 and ${limits.spellSlotsMax}.`)
+  }
   if (body.alignment.length > limits.alignment) {
     errors.push(`Alignment can be up to ${limits.alignment} characters.`)
   }
@@ -288,6 +337,82 @@ export function validateSheetBody(body: CharacterSheetBody): SheetBodyErrors {
     errors.push('This sheet is too large to save. Shorten the longer text fields.')
   }
   return errors
+}
+
+/**
+ * Reads slots by spell level from stored or imported data. Anything that is not a whole
+ * number from 1 to 99 at a level from 1 to 9 is dropped, so readers never see bad counts.
+ */
+export function readSpellSlots(raw: unknown): SpellSlots {
+  const slots: SpellSlots = {}
+  if (!isRecord(raw)) return slots
+  for (const level of spellSlotLevels) {
+    const count = raw[level]
+    if (
+      typeof count === 'number' &&
+      Number.isInteger(count) &&
+      count >= 1 &&
+      count <= limits.spellSlotsMax
+    ) {
+      slots[level] = count
+    }
+  }
+  return slots
+}
+
+const spellTextLimits = {
+  name: limits.spellName,
+  casting_time: limits.spellCastingTime,
+  range: limits.spellRange,
+  components: limits.spellComponents,
+  duration: limits.spellDuration,
+  school: limits.spellSchool,
+  damage: limits.spellDamage,
+  description: limits.spellDescription,
+} as const
+
+export function spellTooLong(spell: CharacterSpell) {
+  return (Object.keys(spellTextLimits) as (keyof typeof spellTextLimits)[]).some(
+    (field) => spell[field].length > spellTextLimits[field],
+  )
+}
+
+/**
+ * Reads the spell list from stored or imported data. Entries that are not objects, or that have
+ * no name, are dropped; a level that is not a whole number from 0 to 9 becomes 0; text is cut to
+ * its limit; ids are kept when valid and unique, else replaced.
+ */
+export function readSpellList(raw: unknown): CharacterSpell[] {
+  if (!Array.isArray(raw)) return []
+  const usedIds = new Set<string>()
+  const spells: CharacterSpell[] = []
+  for (const entry of raw) {
+    if (!isRecord(entry) || spells.length >= limits.spells) continue
+    const name = text(entry.name, limits.spellName).trim()
+    if (name === '') continue
+    const level = entry.level
+    spells.push({
+      id: attackId(entry.id, usedIds),
+      name,
+      level:
+        typeof level === 'number' &&
+        Number.isInteger(level) &&
+        level >= 0 &&
+        level <= limits.spellLevelMax
+          ? level
+          : 0,
+      casting_time: text(entry.casting_time, limits.spellCastingTime),
+      range: text(entry.range, limits.spellRange),
+      components: text(entry.components, limits.spellComponents),
+      duration: text(entry.duration, limits.spellDuration),
+      school: text(entry.school, limits.spellSchool),
+      damage: text(entry.damage, limits.spellDamage),
+      description: text(entry.description, limits.spellDescription),
+      concentration: entry.concentration === true,
+      ritual: entry.ritual === true,
+    })
+  }
+  return spells
 }
 
 function isProficiency(value: unknown): value is SkillProficiency {

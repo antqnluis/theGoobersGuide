@@ -8,9 +8,10 @@ import {
 } from './characterDocument'
 import { abilityLabels, skillLabels } from './characterSheetRules'
 import { conversionPrompt } from './characterPrompts'
-import { abilityKeys, type SkillKey } from './characterTypes'
+import { abilityKeys, type SkillKey, type SpellSlotLevel, type SpellSlots } from './characterTypes'
 import { closeWithExit } from './dialogExit'
 import { maxDocumentBytes } from './importText'
+import { levelName } from './spellSlots'
 import { useCharacterImport } from './useCharacterImport'
 import { PixelIcon, type PixelIconName } from './PixelIcon'
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
@@ -626,11 +627,23 @@ function SectionBody({
           <Fact label="Alignment" value={body.alignment} />
           <Fact label="Experience" value={body.experience} />
           <Fact label="Features" value={excerpt(body.features)} />
-          <Fact label="Spells" value={excerpt(body.spells)} />
+          <Fact label="Spell list" value={describeSpellList(body.spell_list.length)} />
+          <Fact label="Spell slots" value={describeSlots(body.spell_slots)} />
+          <Fact label="Spell notes" value={excerpt(body.spells)} />
           <Fact label="Notes" value={excerpt(body.notes)} />
         </dl>
       )
   }
+}
+
+function describeSpellList(count: number) {
+  return count === 0 ? '' : `${count} ${count === 1 ? 'spell' : 'spells'}`
+}
+
+function describeSlots(slots: SpellSlots) {
+  return Object.entries(slots)
+    .map(([level, count]) => `${levelName(level as SpellSlotLevel)}: ${count}`)
+    .join(', ')
 }
 
 function excerpt(text: string) {

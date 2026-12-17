@@ -8,6 +8,7 @@ import {
 import { character, item, sheet } from './characterTestData'
 import { defaultSheetBody } from './characterValidation'
 import { maxDocumentBytes } from './importText'
+import { newSpell } from './spellEntries'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -583,5 +584,85 @@ describe('toCharacterDocument', () => {
     expect(withIds.ignored).toEqual(
       expect.arrayContaining(['character.attacks[0].id', 'character.inventory[0].id']),
     )
+  })
+})
+
+describe('spell slots in the document', () => {
+  it('reads slots by level, dropping zero and flagging bad entries', () => {
+    const result = parseCharacterDocument(
+      JSON.stringify(withCharacter({ spell_slots: { '1': 4, '2': 0, '3': 2 } })),
+    )
+    expect(result.kind).toBe('parsed')
+    if (result.kind !== 'parsed') return
+    expect(result.valid).toBe(true)
+    expect(result.character.body.spell_slots).toEqual({ '1': 4, '3': 2 })
+
+    const bad = parseCharacterDocument(
+      JSON.stringify(withCharacter({ spell_slots: { '0': 1, '2': 1.5, '3': 100 } })),
+    )
+    expect(bad.kind === 'parsed' && bad.issues.map((issue) => issue.path)).toEqual([
+      'character.spell_slots.0',
+      'character.spell_slots.2',
+      'character.spell_slots.3',
+    ])
+    const notObject = parseCharacterDocument(JSON.stringify(withCharacter({ spell_slots: [1] })))
+    expect(notObject.kind === 'parsed' && notObject.valid).toBe(false)
+  })
+
+  it('writes the slots out, and into the import payload', () => {
+    const stored = sheet({ sheet: { ...defaultSheetBody(), spell_slots: { '1': 3 } } })
+    const out = toCharacterDocument(character(), stored, [], { withIds: false })
+    expect(out.character.spell_slots).toEqual({ '1': 3 })
+  })
+})
+
+describe('spell list in the document', () => {
+  const entry = {
+    name: 'Fireball',
+    level: 3,
+    range: '150 ft.',
+    damage: '8d6 fire',
+    description: 'A bright streak.',
+    concentration: false,
+  }
+
+  it('reads spells with fresh ids and flags what is wrong', () => {
+    const result = parseCharacterDocument(
+      JSON.stringify(withCharacter({ spell_list: [entry, { ...entry, name: 'Light', level: 0 }] })),
+    )
+    expect(result.kind).toBe('parsed')
+    if (result.kind !== 'parsed') return
+    expect(result.valid).toBe(true)
+    expect(result.character.body.spell_list.map((spell) => spell.name)).toEqual([
+      'Fireball',
+      'Light',
+    ])
+    expect(result.character.body.spell_list[0].id).toMatch(uuid)
+
+    const bad = parseCharacterDocument(
+      JSON.stringify(
+        withCharacter({
+          spell_list: [{ level: 12 }, { name: 'X', ritual: 'yes', range: 5 }, 'nope'],
+        }),
+      ),
+    )
+    expect(bad.kind === 'parsed' && bad.issues.map((issue) => issue.path)).toEqual([
+      'character.spell_list[0].name',
+      'character.spell_list[0].level',
+      'character.spell_list[1].range',
+      'character.spell_list[1].ritual',
+      'character.spell_list[2]',
+    ])
+  })
+
+  it('writes the spells out, with ids only when asked', () => {
+    const stored = sheet({
+      sheet: { ...defaultSheetBody(), spell_list: [newSpell('Light', 0)] },
+    })
+    const plain = toCharacterDocument(character(), stored, [], { withIds: false })
+    expect(plain.character.spell_list[0]).not.toHaveProperty('id')
+    expect(plain.character.spell_list[0]).toMatchObject({ name: 'Light', level: 0 })
+    const withIds = toCharacterDocument(character(), stored, [], { withIds: true })
+    expect(withIds.character.spell_list[0].id).toBe(stored.sheet.spell_list[0].id)
   })
 })

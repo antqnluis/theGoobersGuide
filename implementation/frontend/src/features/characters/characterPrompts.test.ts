@@ -5,9 +5,11 @@ import { character, item, sheet } from './characterTestData'
 import { skillKeys } from './characterTypes'
 import { defaultSheetBody } from './characterValidation'
 import { parseCharacterUpdate } from './characterUpdateDocument'
+import { newSpell } from './spellEntries'
 
 const ATTACK = '3f1c9a52-8d4e-4b7a-9c61-0a2b5d7e9f10'
 const ITEM = '00000000-0000-4000-8000-0000000000a1'
+const SPELL = '7b3e2f10-1c4d-4e5f-8a6b-9c0d1e2f3a4b'
 
 function currentDocument() {
   return toCharacterDocument(
@@ -78,11 +80,13 @@ describe('conversionPrompt', () => {
     }
   })
 
-  it('asks for spells as grouped lines without descriptions, so the sheet can lay them out', () => {
-    const prompt = conversionPrompt()
-    expect(prompt).toContain('Cantrips: Light, Mage Hand')
-    expect(prompt).toContain('Magic Initiate (Cleric): Spare the Dying, Thaumaturgy')
-    expect(prompt).toContain("Never write a spell's description")
+  it('asks for each spell in spell_list, the slots in spell_slots, and only notes in spells', () => {
+    expect(prompt).toContain('goes into spell_list as its own entry')
+    expect(prompt).toContain('The most spell slots per level go into spell_slots')
+    expect(prompt).toContain('Never repeat the spells from spell_list or the slots in it')
+    expect(prompt).toContain('a list of at most 60 spells')
+    expect(prompt).toContain('whole number from 0 to 9, where 0 is a cantrip')
+    expect(prompt).toContain('each a whole number from 0 to 99')
   })
 
   it('lists every ability and skill key the app accepts', () => {
@@ -123,8 +127,29 @@ describe('updatePrompt', () => {
     expect(prompt).toContain(JSON.stringify(current, null, 2))
   })
 
-  it('keeps the spell format for new spells text', () => {
-    expect(updatePrompt(currentDocument())).toContain('keeps the spell format')
+  it('changes spells by id and slots by level, and moves old spell text into the list', () => {
+    expect(prompt).toContain('at most one per spell')
+    expect(prompt).toContain('0 removes the level')
+    expect(prompt).toContain('MOVING OLD SPELL TEXT')
+    expect(prompt).toContain("If the current character's spell_list is empty")
+  })
+
+  it('shows the current spells with their ids', () => {
+    const withSpell = toCharacterDocument(
+      character(),
+      sheet({
+        sheet: {
+          ...defaultSheetBody(),
+          spell_list: [{ ...newSpell('Shield', 1), id: SPELL }],
+          spell_slots: { '1': 2 },
+        },
+      }),
+      [],
+      { withIds: true },
+    )
+    const text = updatePrompt(withSpell)
+    expect(text).toContain(SPELL)
+    expect(text).toContain(JSON.stringify(withSpell, null, 2))
   })
 
   it('ends with the marker for the new handoff', () => {
@@ -179,6 +204,7 @@ describe('the limits the prompts promise are the limits the parser enforces', ()
 
   const text = (length: number) => 'x'.repeat(length)
   const attacks = (count: number) => Array.from({ length: count }, () => ({ name: 'A' }))
+  const spells = (count: number) => Array.from({ length: count }, (_, at) => ({ name: `S${at}` }))
   const items = (count: number) => Array.from({ length: count }, (_, at) => ({ name: `I${at}` }))
 
   // [label, value the prompt allows, value one step past it]
@@ -217,6 +243,61 @@ describe('the limits the prompts promise are the limits the parser enforces', ()
     ['notes 8000', { notes: text(8000) }, { notes: text(8001) }],
     ['alignment 40', { alignment: text(40) }, { alignment: text(41) }],
     ['experience 1,000,000', { experience: 1_000_000 }, { experience: 1_000_001 }],
+    ['60 spells', { spell_list: spells(60) }, { spell_list: spells(61) }],
+    ['spell name 80', { spell_list: [{ name: text(80) }] }, { spell_list: [{ name: text(81) }] }],
+    ['spell needs a name', { spell_list: [{ name: 'S' }] }, { spell_list: [{ level: 1 }] }],
+    [
+      'spell level 9',
+      { spell_list: [{ name: 'S', level: 9 }] },
+      { spell_list: [{ name: 'S', level: 10 }] },
+    ],
+    [
+      'cantrip 0',
+      { spell_list: [{ name: 'S', level: 0 }] },
+      { spell_list: [{ name: 'S', level: -1 }] },
+    ],
+    [
+      'spell casting time 40',
+      { spell_list: [{ name: 'S', casting_time: text(40) }] },
+      { spell_list: [{ name: 'S', casting_time: text(41) }] },
+    ],
+    [
+      'spell range 40',
+      { spell_list: [{ name: 'S', range: text(40) }] },
+      { spell_list: [{ name: 'S', range: text(41) }] },
+    ],
+    [
+      'spell components 60',
+      { spell_list: [{ name: 'S', components: text(60) }] },
+      { spell_list: [{ name: 'S', components: text(61) }] },
+    ],
+    [
+      'spell duration 40',
+      { spell_list: [{ name: 'S', duration: text(40) }] },
+      { spell_list: [{ name: 'S', duration: text(41) }] },
+    ],
+    [
+      'spell school 40',
+      { spell_list: [{ name: 'S', school: text(40) }] },
+      { spell_list: [{ name: 'S', school: text(41) }] },
+    ],
+    [
+      'spell damage 60',
+      { spell_list: [{ name: 'S', damage: text(60) }] },
+      { spell_list: [{ name: 'S', damage: text(61) }] },
+    ],
+    [
+      'spell description 800',
+      { spell_list: [{ name: 'S', description: text(800) }] },
+      { spell_list: [{ name: 'S', description: text(801) }] },
+    ],
+    [
+      'spell flags',
+      { spell_list: [{ name: 'S', concentration: true }] },
+      { spell_list: [{ name: 'S', concentration: 'yes' }] },
+    ],
+    ['slots 99', { spell_slots: { '9': 99 } }, { spell_slots: { '9': 100 } }],
+    ['slot levels 1 to 9', { spell_slots: { '1': 4 } }, { spell_slots: { '0': 4 } }],
     ['200 items', { inventory: items(200) }, { inventory: items(201) }],
     ['item name 80', { inventory: [{ name: text(80) }] }, { inventory: [{ name: text(81) }] }],
     [

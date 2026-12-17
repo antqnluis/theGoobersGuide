@@ -15,6 +15,7 @@ import {
 } from './characterSheetRules'
 import {
   abilityKeys,
+  spellSlotLevels,
   type AbilityKey,
   type CharacterAttack,
   type CharacterSheet as CharacterSheetData,
@@ -42,12 +43,15 @@ import {
 } from './characterRolls'
 import { carryingCapacity } from './inventoryRules'
 import { PixelIcon, type PixelIconName } from './PixelIcon'
+import { SpellBookView } from './SpellBookView'
+import { SpellEntriesEditor } from './SpellEntriesEditor'
 import { SpellList } from './SpellList'
+import { levelName } from './spellSlots'
 import { inventoryActions, type useCharacterActions } from './useCharacterActions'
 
 export type SheetActions = Pick<
   ReturnType<typeof useCharacterActions>,
-  'saveVitals' | 'saveSheet' | 'pendingAction' | 'pendingCharacterId'
+  'saveVitals' | 'saveSlotsUsed' | 'saveSheet' | 'pendingAction' | 'pendingCharacterId'
 > &
   CoinActions &
   InventoryActions
@@ -71,6 +75,11 @@ type CharacterSheetProps = {
    * beyond the sheet itself. Without one, the bar sits at the end of the sheet.
    */
   dock?: HTMLElement | null
+  /**
+   * Opens the spells as a page of their own. Given, the display view's Spells tab goes there
+   * instead of showing the spells on the sheet.
+   */
+  onOpenSpells?: () => void
 }
 
 /** A character's sheet: loading, error, and hidden states around the sheet itself. */
@@ -83,6 +92,7 @@ export function CharacterSheet({
   onNotice,
   onDirtyChange,
   dock,
+  onOpenSpells,
 }: CharacterSheetProps) {
   const query = useQuery(characterSheetOptions(character.id, userId))
 
@@ -119,6 +129,7 @@ export function CharacterSheet({
       key={character.id}
       onDirtyChange={onDirtyChange}
       onNotice={onNotice}
+      onOpenSpells={onOpenSpells}
       quickHp={quickHp && readOnly && Boolean(actions)}
       readOnly={readOnly || !actions}
       sheet={query.data}
@@ -161,11 +172,11 @@ function parseVital(value: string, emptyAs: number | null) {
 const notSet = (value: number | null, suffix = '') =>
   value === null ? 'Not set' : `${value}${suffix}`
 
-const sectionTabs: readonly (readonly [string, string, PixelIconName])[] = [
-  ['vitals', 'Vitals', 'heart'],
-  ['abilities', 'Abilities', 'shield'],
-  ['skills', 'Skills', 'book'],
-  ['attacks', 'Attacks', 'sword'],
+/** The sheet's pages: stats (vitals, abilities, skills, attacks), then one page per other part. */
+type SheetTab = 'stats' | 'spells' | 'coins' | 'inventory' | 'notes'
+
+const sectionTabs: readonly (readonly [SheetTab, string, PixelIconName])[] = [
+  ['stats', 'Stats', 'shield'],
   ['spells', 'Spells', 'flame'],
   ['coins', 'Coins', 'coin'],
   ['inventory', 'Inventory', 'pack'],
@@ -178,6 +189,7 @@ function SheetContent({
   dock,
   onDirtyChange,
   onNotice,
+  onOpenSpells,
   quickHp,
   readOnly,
   sheet,
@@ -188,6 +200,7 @@ function SheetContent({
   dock?: HTMLElement | null
   onDirtyChange?: (dirty: boolean) => void
   onNotice?: (notice: string) => void
+  onOpenSpells?: () => void
   quickHp: boolean
   readOnly: boolean
   sheet: CharacterSheetData
@@ -210,9 +223,9 @@ function SheetContent({
   const [itemFormDirty, setItemFormDirty] = useState(false)
   // Inventory and notes can fold away; their content stays mounted so edits are never lost.
   const [open, setOpen] = useState({ inventory: true, notes: true })
-  // The sheet's pages, or the import and export tools; the sheet stays mounted behind the tools.
-  const [view, setView] = useState<'sheet' | 'tools'>('sheet')
-  const pendingJump = useRef<string | null>(null)
+  // The sheet's pages, or the import and export tools. Every page stays mounted, so edits on
+  // one survive a look at another.
+  const [view, setView] = useState<SheetTab | 'tools'>('stats')
   const savingVitals = busy && actions?.pendingAction === 'vitals'
   const savingSheet = busy && actions?.pendingAction === 'sheet'
 
@@ -278,33 +291,21 @@ function SheetContent({
     setVitalsErrors([])
   }
 
-  /** Scrolls a section into view and moves keyboard focus to its heading. */
-  function jump(key: string) {
-    if (view === 'tools') {
-      // The sheet is hidden behind the tools: show it, then scroll once it is back.
-      setView('sheet')
-      pendingJump.current = key
-      return
-    }
-    if (key === 'inventory' || key === 'notes') setOpen((current) => ({ ...current, [key]: true }))
-    const section = document.getElementById(`sheet-section-${key}-${character.id}`)
-    if (!section) return
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    section.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
-    section.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+  function openTab(tab: SheetTab) {
+    if (tab === 'inventory' || tab === 'notes') setOpen((current) => ({ ...current, [tab]: true }))
+    setView(tab)
   }
 
-  const jumpRef = useRef(jump)
-  useEffect(() => {
-    jumpRef.current = jump
-  })
-  useEffect(() => {
-    const key = pendingJump.current
-    if (key && view === 'sheet') {
-      pendingJump.current = null
-      jumpRef.current(key)
-    }
-  }, [view])
+  // Magic users have spells; the edit view always offers the field so anyone can add some.
+  const showSpellsTab =
+    !readOnly ||
+    body.spells.trim() !== '' ||
+    body.spell_list.length > 0 ||
+    Object.keys(body.spell_slots).length > 0
+  // Slots are spent and restored in the owner's display view; elsewhere they only read.
+  const canSpend = readOnly && quickHp && Boolean(actions)
+  const spellsPage = readOnly && Boolean(onOpenSpells)
+  const onStats = view === 'stats'
 
   const derived = (
     <dl className="sheet-derived">
@@ -403,28 +404,23 @@ function SheetContent({
     <>
       <nav aria-label="Sheet sections" className="sheet-nav">
         <ul>
-          {hasBar ? (
-            sectionTabs.map(([key, label, icon]) => (
+          {sectionTabs.map(([key, label, icon]) => {
+            if (key === 'spells' && !showSpellsTab) return null
+            const opensPage = key === 'spells' && spellsPage
+            return (
               <li key={key}>
-                <button className="sheet-nav__tab" onClick={() => jump(key)} type="button">
+                <button
+                  aria-pressed={opensPage ? undefined : view === key}
+                  className="sheet-nav__tab"
+                  onClick={() => (opensPage ? onOpenSpells?.() : openTab(key))}
+                  type="button"
+                >
                   <PixelIcon name={icon} />
                   {label}
                 </button>
               </li>
-            ))
-          ) : (
-            <li>
-              <button
-                aria-pressed={view === 'sheet'}
-                className="sheet-nav__tab"
-                onClick={() => setView('sheet')}
-                type="button"
-              >
-                <PixelIcon name="shield" />
-                Sheet
-              </button>
-            </li>
-          )}
+            )
+          })}
           <li className="sheet-nav__end">
             <button
               aria-pressed={view === 'tools'}
@@ -440,11 +436,12 @@ function SheetContent({
       </nav>
 
       <div className="character-sheet" data-read-only={readOnly || undefined}>
-        <div className="sheet-spread" hidden={view === 'tools'}>
-          <div className="sheet-page">
+        <div className="sheet-spread" data-tab={view} hidden={view === 'tools'}>
+          <div className="sheet-page" hidden={view !== 'stats' && view !== 'notes'}>
             <section
               aria-labelledby={`sheet-vitals-${character.id}`}
               className="sheet-section"
+              hidden={!onStats}
               id={`sheet-section-vitals-${character.id}`}
             >
               <h3
@@ -597,6 +594,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-abilities-${character.id}`}
               className="sheet-section"
+              hidden={!onStats}
               id={`sheet-section-abilities-${character.id}`}
             >
               <h3
@@ -639,6 +637,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-skills-${character.id}`}
               className="sheet-section"
+              hidden={!onStats}
               id={`sheet-section-skills-${character.id}`}
             >
               <h3
@@ -699,6 +698,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-notes-title-${character.id}`}
               className="sheet-section"
+              hidden={view !== 'notes'}
               id={`sheet-section-notes-${character.id}`}
             >
               <SectionHead
@@ -763,10 +763,14 @@ function SheetContent({
             </section>
           </div>
 
-          <div className="sheet-page">
+          <div
+            className="sheet-page"
+            hidden={view === 'tools' || view === 'notes' || (view === 'spells' && spellsPage)}
+          >
             <section
               aria-labelledby={`sheet-attacks-${character.id}`}
               className="sheet-section"
+              hidden={!onStats}
               id={`sheet-section-attacks-${character.id}`}
             >
               <h3
@@ -882,6 +886,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-spells-title-${character.id}`}
               className="sheet-section"
+              hidden={view !== 'spells' || spellsPage}
               id={`sheet-section-spells-${character.id}`}
             >
               <h3
@@ -893,13 +898,53 @@ function SheetContent({
                 Spells
               </h3>
               {readOnly ? (
-                <SpellList
+                <SpellBookView
+                  body={body}
                   characterId={canRoll ? character.id : null}
+                  disabled={busy}
+                  onChangeSlots={
+                    canSpend ? (next) => void actions?.saveSlotsUsed(character.id, next) : undefined
+                  }
                   rollable={canRoll}
-                  text={body.spells}
+                  used={sheet.spell_slots_used}
                 />
               ) : (
                 <div className="journal-field">
+                  <fieldset className="slot-editor">
+                    <legend>Spell slots</legend>
+                    {spellSlotLevels.map((level) => (
+                      <label className="journal-field" key={level}>
+                        {levelName(level)}
+                        <input
+                          className="journal-input"
+                          disabled={busy}
+                          inputMode="numeric"
+                          max={limits.spellSlotsMax}
+                          min={0}
+                          onChange={(event) => {
+                            const count = Math.min(
+                              limits.spellSlotsMax,
+                              Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+                            )
+                            update((current) => {
+                              const next = { ...current.spell_slots }
+                              if (count > 0) next[level] = count
+                              else delete next[level]
+                              return { ...current, spell_slots: next }
+                            })
+                          }}
+                          placeholder="0"
+                          type="number"
+                          value={body.spell_slots[level] ?? ''}
+                        />
+                      </label>
+                    ))}
+                  </fieldset>
+                  <SpellEntriesEditor
+                    disabled={busy}
+                    onChange={(spell_list) => update((current) => ({ ...current, spell_list }))}
+                    spells={body.spell_list}
+                  />
                   <label className="visually-hidden" htmlFor={`sheet-spells-${character.id}`}>
                     Spells
                   </label>
@@ -932,7 +977,11 @@ function SheetContent({
               )}
             </section>
 
-            <section aria-labelledby={`sheet-standing-${character.id}`} className="sheet-section">
+            <section
+              aria-labelledby={`sheet-standing-${character.id}`}
+              className="sheet-section"
+              hidden={!onStats}
+            >
               <h3 className="journal-section-title" id={`sheet-standing-${character.id}`}>
                 <PixelIcon name="star" />
                 Alignment and experience
@@ -989,6 +1038,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-coins-${character.id}`}
               className="sheet-section"
+              hidden={view !== 'coins'}
               id={`sheet-section-coins-${character.id}`}
             >
               <h3
@@ -1011,6 +1061,7 @@ function SheetContent({
             <section
               aria-labelledby={`sheet-inventory-${character.id}`}
               className="sheet-section"
+              hidden={view !== 'inventory'}
               id={`sheet-section-inventory-${character.id}`}
             >
               <SectionHead
