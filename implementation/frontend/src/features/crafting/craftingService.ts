@@ -14,6 +14,7 @@ import type {
   LibraryDeletePreview,
   LibraryItem,
   LibraryRecipe,
+  LibrarySummary,
   LongRestResult,
   PackHarvest,
   PackImport,
@@ -37,15 +38,35 @@ async function readAll<T>(
   }
 }
 
-/** The caller's libraries, oldest first. Only a library's owner can read it. */
-export async function listLibraries(): Promise<CraftingLibrary[]> {
+type LibraryRow = CraftingLibrary & {
+  crafting_items?: { count: number }[] | null
+  crafting_recipes?: { count: number }[] | null
+  crafting_pack_imports?: { imported_at: string }[] | null
+}
+
+/**
+ * The caller's libraries, oldest first, each with how many items and recipes it holds and when a
+ * pack was last imported. Only a library's owner can read it, or its contents.
+ */
+export async function listLibraries(): Promise<LibrarySummary[]> {
   const { data, error } = await supabase
     .from('crafting_libraries')
-    .select(libraryFields)
+    .select(
+      `${libraryFields},crafting_items(count),crafting_recipes(count),crafting_pack_imports(imported_at)`,
+    )
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
+    .order('imported_at', { referencedTable: 'crafting_pack_imports', ascending: false })
+    .limit(1, { referencedTable: 'crafting_pack_imports' })
   if (error) throw error
-  return data ?? []
+  return ((data ?? []) as unknown as LibraryRow[]).map(
+    ({ crafting_items, crafting_recipes, crafting_pack_imports, ...library }) => ({
+      ...library,
+      item_count: crafting_items?.[0]?.count ?? 0,
+      recipe_count: crafting_recipes?.[0]?.count ?? 0,
+      last_import_at: crafting_pack_imports?.[0]?.imported_at ?? null,
+    }),
+  )
 }
 
 export async function createLibrary(name: string, description: string): Promise<CraftingLibrary> {

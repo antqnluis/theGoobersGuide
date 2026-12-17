@@ -309,7 +309,7 @@ The components feel refined and restrained: familiar controls sit inside a calm,
 
 - **Style:** The brand uses serif display type. Account links use compact sans-serif text with a fine underline for the current route (starlight at the doorway); hover adds an underline and the accent color.
 - **Mobile:** Navigation moves to its own full-width row beneath the brand.
-- **Ribbon tabs:** the notes' Notes and NPCs, the Maker's Visions views, and the library browser share one ribbon (`.notebook-tabs` in `journal.css`): an oxblood pixel icon and an uppercase label on a rule, the current view underlined in oxblood.
+- **Ribbon tabs:** the notes' Notes and NPCs, the Maker's Visions views, and the library browser share one ribbon (`.notebook-tabs` in `journal.css`): an oxblood pixel icon and an uppercase label on a rule, the current view underlined in oxblood. The Maker's Visions ribbons (`.ribbon-tabs`) let a long label wrap inside its tab on a phone rather than push the page sideways.
 - **Sheet ribbons:** The character sheet has a sticky strip of section tabs (icon plus uppercase label, 44px, a 4px oxblood underline on hover) that scrolls sideways without a visible scrollbar.
 
 ### Journal page
@@ -361,6 +361,18 @@ The cards sit side by side in a **rail**: each group (Visions, Fragments, Saved)
 - **Reduced motion:** the seals stay, and breaking one opens its folio at once with no crack, unfurl, sweep, or count; every animation lives under `prefers-reduced-motion: no-preference`.
 - **On a phone** (a card under 34rem) the materials table becomes two-line rows (name, then what is held and the sum) and the unit price is dropped.
 - **Colour:** leather, brass, lantern, and the rarity edges only; no new tokens.
+- **The head of the page is one row.** A player with several characters has the Character picker floated to the right at 36rem of its own width and above (above everything on a phone); beside it sits either the seal strip (with "Break all seals" and the last rest's time) or, once nothing is sealed, the last rest's time and "Replay the reveal", level with the picker's field. The picker lives outside the list it switches, so changing character keeps focus on it.
+- **Readiness.** Visions are ordered new first, then by how many material lines are still short (none first), ties by name. The order never depends on which seals are broken, so a seal always opens in place. A vision with every material in hand carries a **Materials ready** chip (a pixel tick and words on the green of the "active" chip); gold still to pay is shown as before.
+
+### Libraries and rests (the DM's view)
+
+The campaign owner's view of the shrine, in the order it is used:
+
+- **Long rest strip** at the top, on both the list and the browser: the seal strip's leather, a brass uppercase title with a lantern flame, the last rest in cream, and "Call a long rest" as a parchment key. Confirming opens inside the strip below a brass rule (the warning text, "Call the rest", and a cream Cancel); focus moves into the confirmation and back to the button when it closes. On a phone the keys go full width.
+- **Libraries**, under a heading row whose rule spans the page, with **New library** at its end (it opens the form in a plate under the explanation and puts the caret in the name). Each library is a printed plate: its name in the serif (1.3rem), a summary line ("128 items · 46 recipes · last import Dec 3", or "Empty. Import a pack to fill it."), "Use in this campaign", then Import pack and Browse. **Manage** sits at the row's far end, a ghost button with a turning chevron; it opens Rename, Delete (its dashed-oxblood confirmation), and Recent imports beneath a rule. Focus returns to Manage after a rename or a cancelled delete.
+- **First run** (no library): one plate, "Create a library and import a crafting pack to begin.", with three numbered steps (oxblood serif numerals, rules between): New library with its form open, Import a pack with Copy pack prompt, and Turn it on.
+- **Libraries a previous DM turned on** close the page as quiet rows with Turn off.
+- **The browser** replaces the list under the strip: a breadcrumb trail ("Libraries", a pixel chevron, the library's name), then the name in the serif with Import pack beside it. Opening it puts focus on the name; going back puts it on that library's Browse.
 
 ### Empty states
 

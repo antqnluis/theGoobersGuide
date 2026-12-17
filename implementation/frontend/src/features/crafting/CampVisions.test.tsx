@@ -136,6 +136,9 @@ describe('CampVisions', () => {
     await user.selectOptions(picker, 'char-2')
     expect(await screen.findByText('Venom Blade Oil')).toBeVisible()
     expect(getCharacterVisions).toHaveBeenLastCalledWith('char-2')
+    // The picker is the same control, still focused, after the list behind it changes.
+    expect(screen.getByRole('combobox', { name: 'Character' })).toBe(picker)
+    expect(picker).toHaveFocus()
   })
 
   it('saves a vision and refetches the list', async () => {

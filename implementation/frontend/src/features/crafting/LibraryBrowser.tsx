@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { itemRarities } from '../characters/characterTypes'
 import { rarityLabels } from '../characters/itemRarity'
+import { PixelIcon } from '../characters/PixelIcon'
 import {
   describeGuideline,
   formatCopper,
@@ -470,20 +471,51 @@ function Browser({ content }: { content: LibraryContent }) {
 export function LibraryBrowser({
   library,
   userId,
+  pending = false,
   onBack,
+  onImport,
 }: {
   library: CraftingLibrary
   userId: string
+  /** A write is in flight; importing waits for it. */
+  pending?: boolean
   onBack: () => void
+  /** Opens the pack import for this library, when the caller offers it. */
+  onImport?: () => void
 }) {
   const content = useQuery(libraryContentOptions(library.id, userId))
+  const title = useRef<HTMLHeadingElement>(null)
+  // Opening a library lands on its name, so a screen reader hears where it went.
+  useEffect(() => {
+    title.current?.focus()
+  }, [])
 
   return (
     <div className="library-browser">
-      <button className="journal-button journal-button--ghost" onClick={onBack} type="button">
-        Back to libraries
-      </button>
-      <h3 className="journal-section-title">{library.name}</h3>
+      <nav aria-label="Breadcrumb" className="crafting-trail">
+        <ol>
+          <li>
+            <button className="crafting-trail__back" onClick={onBack} type="button">
+              <PixelIcon className="crafting-trail__back-icon" name="chevron" />
+              Libraries
+            </button>
+          </li>
+          <li>
+            <PixelIcon className="crafting-trail__sep" name="chevron" />
+            <span aria-current="page">{library.name}</span>
+          </li>
+        </ol>
+      </nav>
+      <div className="crafting-browser__head">
+        <h3 className="crafting-browser__title" ref={title} tabIndex={-1}>
+          {library.name}
+        </h3>
+        {onImport && (
+          <button className="journal-button" disabled={pending} onClick={onImport} type="button">
+            Import pack
+          </button>
+        )}
+      </div>
       {library.description && <p className="crafting-text">{library.description}</p>}
       {content.isPending && (
         <p className="journal-status" role="status">

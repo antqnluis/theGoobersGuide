@@ -16,7 +16,7 @@ export function RibbonTabs<Id extends string>({
   onChange: (id: Id) => void
 }) {
   return (
-    <nav aria-label={label} className="notebook-tabs">
+    <nav aria-label={label} className="notebook-tabs ribbon-tabs">
       {tabs.map((tab) => (
         <button
           aria-current={active === tab.id ? 'page' : undefined}

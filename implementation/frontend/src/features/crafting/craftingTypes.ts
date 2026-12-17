@@ -88,6 +88,13 @@ export type CraftingLibrary = {
   updated_at: string
 }
 
+/** A library as the DM's list shows it: what it holds and when a pack last went in. */
+export type LibrarySummary = CraftingLibrary & {
+  item_count: number
+  recipe_count: number
+  last_import_at: string | null
+}
+
 /** A catalogue item as the DM reads it (every field, in copper). */
 export type LibraryItem = {
   id: string

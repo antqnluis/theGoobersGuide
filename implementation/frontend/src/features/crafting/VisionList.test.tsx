@@ -201,3 +201,28 @@ describe('sealed visions', () => {
     vi.restoreAllMocks()
   })
 })
+
+describe('VisionList order', () => {
+  const ready = {
+    ...oilVision,
+    recipe_id: 'recipe-ready',
+    output: { ...oilVision.output, name: 'Antitoxin' },
+    lines: oilVision.lines.map((line) => ({ ...line, have: line.need })),
+  }
+
+  it('puts what can be made now first, then the fewest missing, and marks it ready', () => {
+    setup(
+      visionsDocument({
+        visions: [{ ...daggerVision, new: false }, oilVision, ready],
+        fragments: [],
+      }),
+    )
+    const rail = screen.getByRole('region', { name: /Visions \(3\)/ })
+    const names = within(rail)
+      .getAllByRole('listitem')
+      .map((card) => card.querySelector('.crafting-row__name')?.textContent)
+    expect(names).toEqual(['Antitoxin', 'Wyvern Fang Dagger', 'Venom Blade Oil'])
+    expect(within(rail).getAllByText('Materials ready')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Break all seals' })).not.toBeInTheDocument()
+  })
+})

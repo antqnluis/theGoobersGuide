@@ -52,11 +52,26 @@ beforeEach(() => {
 
 describe('libraries', () => {
   it('lists the caller’s libraries oldest first', async () => {
-    const { calls, chain } = builder({ data: [{ id: 'l1' }], error: null })
+    const { calls, chain } = builder({
+      data: [
+        {
+          id: 'l1',
+          crafting_items: [{ count: 12 }],
+          crafting_recipes: [{ count: 4 }],
+          crafting_pack_imports: [{ imported_at: '2026-12-03T10:00:00Z' }],
+        },
+        { id: 'l2', crafting_items: [], crafting_recipes: null, crafting_pack_imports: [] },
+      ],
+      error: null,
+    })
     vi.mocked(supabase.from).mockReturnValue(chain as never)
-    await expect(listLibraries()).resolves.toEqual([{ id: 'l1' }])
+    await expect(listLibraries()).resolves.toEqual([
+      { id: 'l1', item_count: 12, recipe_count: 4, last_import_at: '2026-12-03T10:00:00Z' },
+      { id: 'l2', item_count: 0, recipe_count: 0, last_import_at: null },
+    ])
     expect(supabase.from).toHaveBeenCalledWith('crafting_libraries')
     expect(calls).toContainEqual(['order', ['created_at', { ascending: true }]])
+    expect(calls).toContainEqual(['limit', [1, { referencedTable: 'crafting_pack_imports' }]])
   })
 
   it('creates with a trimmed name and an empty description as null', async () => {

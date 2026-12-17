@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  byReadiness,
+  linesMissing,
   describeGuideline,
   formatCopper,
   guidelineFor,
@@ -110,5 +112,38 @@ describe('the DMG guideline', () => {
     expect(describeGuideline('uncommon', true, 'Uncommon')).toBe(
       'Guideline for a consumable of uncommon rarity: 100 gp, 5 workdays.',
     )
+  })
+})
+
+describe('readiness', () => {
+  const line = (need: number, have: number) => ({ need, have })
+  const vision = (id: string, isNew: boolean, lines: { need: number; have: number }[]) => ({
+    id,
+    new: isNew,
+    lines,
+  })
+
+  it('counts the lines still short, not the units', () => {
+    expect(linesMissing([line(3, 0), line(1, 1), line(2, 5)])).toBe(1)
+    expect(linesMissing([])).toBe(0)
+  })
+
+  it('puts new visions first, then ready ones, then fewest missing, keeping ties in order', () => {
+    const ordered = byReadiness([
+      vision('old-short-2', false, [line(1, 0), line(1, 0)]),
+      vision('old-ready', false, [line(1, 1)]),
+      vision('new-short', true, [line(2, 1)]),
+      vision('old-short-1a', false, [line(1, 0)]),
+      vision('new-ready', true, [line(1, 2)]),
+      vision('old-short-1b', false, [line(4, 0)]),
+    ])
+    expect(ordered.map((entry) => entry.id)).toEqual([
+      'new-ready',
+      'new-short',
+      'old-ready',
+      'old-short-1a',
+      'old-short-1b',
+      'old-short-2',
+    ])
   })
 })

@@ -74,7 +74,11 @@ describe('LibraryBrowser', () => {
   it('goes back to the libraries', async () => {
     vi.mocked(getLibraryContent).mockResolvedValue(richContent())
     const { user, onBack } = setup()
-    await user.click(await screen.findByRole('button', { name: 'Back to libraries' }))
+    const back = await screen.findByRole('button', { name: 'Libraries' })
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent(
+      /Libraries.*Wyvern Components/,
+    )
+    await user.click(back)
     expect(onBack).toHaveBeenCalled()
   })
 

@@ -1,9 +1,9 @@
 import type { CharacterSummary } from '../characters/characterTypes'
 import type {
   CharacterVisions,
-  CraftingLibrary,
   CraftingPack,
   LibraryContent,
+  LibrarySummary,
   Vision,
 } from './craftingTypes'
 
@@ -160,12 +160,15 @@ export function contentFromPack(pack: CraftingPack = wyvernPack): LibraryContent
   }
 }
 
-export const library = (overrides: Partial<CraftingLibrary> = {}): CraftingLibrary => ({
+export const library = (overrides: Partial<LibrarySummary> = {}): LibrarySummary => ({
   id: 'lib-1',
   name: 'Wyvern Components',
   description: null,
   created_at: '2026-11-27T10:00:00Z',
   updated_at: '2026-11-27T10:00:00Z',
+  item_count: 0,
+  recipe_count: 0,
+  last_import_at: null,
   ...overrides,
 })
 

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CardRail } from './CardRail'
+import { byReadiness } from './craftingCost'
 import { FragmentCard } from './FragmentCard'
 import { SealedFolio } from './SealedFolio'
 import { VisionCard } from './VisionCard'
@@ -8,9 +9,19 @@ import type { CharacterVisions, Vision } from './craftingTypes'
 import { useSealedReveal } from './visionReveal'
 
 /**
+ * The top of a character's visions: what the last rest left, or the seals it brought. It sits
+ * beside the character picker (which `CampVisions` keeps outside this list, so switching
+ * characters never drops focus), so the top of the page never stacks two bars.
+ */
+export function VisionHead({ children }: { children: ReactNode }) {
+  return <div className="vision-head">{children}</div>
+}
+
+/**
  * One character's guide: visions, then fragments, then saved visions (plan §6.2). New ones come
- * first and each group is by name, which the database already orders. What a rest just brought
- * arrives sealed, and the player breaks the seals to read it.
+ * first; among visions, what can be made now leads, then the fewest missing materials, and ties
+ * stay by name as the database orders them. What a rest just brought arrives sealed, and the
+ * player breaks the seals to read it.
  */
 export function VisionList(props: {
   characterId: string
@@ -48,18 +59,24 @@ function VisionListBody({
 
   if (visions.library_count === 0) {
     return (
-      <p className="journal-status" role="status">
-        Your DM hasn’t added a crafting library to this campaign.
-      </p>
+      <VisionHead>
+        <p className="journal-status" role="status">
+          Your DM hasn’t added a crafting library to this campaign.
+        </p>
+      </VisionHead>
     )
   }
   if (!visions.last_rest_at) {
     return (
-      <p className="journal-status" role="status">
-        No visions yet. They come when the party takes a long rest.
-      </p>
+      <VisionHead>
+        <p className="journal-status" role="status">
+          No visions yet. They come when the party takes a long rest.
+        </p>
+      </VisionHead>
     )
   }
+  const restLine = `Last long rest: ${formatRestTime(visions.last_rest_at)}.`
+  const ordered = byReadiness(visions.visions)
   const empty =
     visions.visions.length === 0 && visions.fragments.length === 0 && visions.saved.length === 0
 
@@ -114,53 +131,56 @@ function VisionListBody({
         {announcement}
       </p>
 
-      {reveal.sealed.size > 0 && (
-        <div className="vision-stir">
-          <p className="vision-stir__title">
-            {reveal.sealed.size === 1
-              ? 'One thing stirs from the rest'
-              : `${reveal.sealed.size} things stir from the rest`}
-          </p>
-          <p className="crafting-hint">
-            {sealedVisions.length > 0 &&
-              `${plural(sealedVisions.length, 'vision')} ${sealedVisions.length === 1 ? 'waits' : 'wait'}`}
-            {sealedVisions.length > 0 && sealedFragments.length > 0 && ' and '}
-            {sealedFragments.length > 0 &&
-              `${plural(sealedFragments.length, 'fragment')} ${sealedFragments.length === 1 ? 'waits' : 'wait'}`}{' '}
-            behind wax. Break the seals one at a time, or all together.
-          </p>
-          <button
-            className="journal-button journal-button--secondary"
-            onClick={breakAll}
-            type="button"
-          >
-            Break all seals
-          </button>
-        </div>
-      )}
-
-      <div className="vision-rest">
-        <p className="crafting-hint">Last long rest: {formatRestTime(visions.last_rest_at)}.</p>
-        {reveal.sealed.size === 0 && reveal.total > 0 && (
-          <button
-            className="journal-button journal-button--ghost"
-            onClick={reveal.replay}
-            type="button"
-          >
-            Replay the reveal
-          </button>
+      <VisionHead>
+        {reveal.sealed.size > 0 ? (
+          <div className="vision-stir">
+            <p className="vision-stir__title">
+              {reveal.sealed.size === 1
+                ? 'One thing stirs from the rest'
+                : `${reveal.sealed.size} things stir from the rest`}
+            </p>
+            <p className="crafting-hint">
+              {sealedVisions.length > 0 &&
+                `${plural(sealedVisions.length, 'vision')} ${sealedVisions.length === 1 ? 'waits' : 'wait'}`}
+              {sealedVisions.length > 0 && sealedFragments.length > 0 && ' and '}
+              {sealedFragments.length > 0 &&
+                `${plural(sealedFragments.length, 'fragment')} ${sealedFragments.length === 1 ? 'waits' : 'wait'}`}{' '}
+              behind wax. Break the seals one at a time, or all together.
+            </p>
+            <div className="vision-stir__foot">
+              <button
+                className="journal-button journal-button--secondary"
+                onClick={breakAll}
+                type="button"
+              >
+                Break all seals
+              </button>
+              <p className="crafting-hint">{restLine}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="vision-rest">
+            <p className="crafting-hint">{restLine}</p>
+            {reveal.total > 0 && (
+              <button
+                className="journal-button journal-button--ghost"
+                onClick={reveal.replay}
+                type="button"
+              >
+                Replay the reveal
+              </button>
+            )}
+          </div>
         )}
-      </div>
+      </VisionHead>
       {empty && (
         <p className="journal-status" role="status">
           Nothing stirred in your dreams. Carry new materials into your next rest.
         </p>
       )}
 
-      {visions.visions.length > 0 && (
-        <CardRail title={`Visions (${visions.visions.length})`}>
-          {visions.visions.map(visionCard)}
-        </CardRail>
+      {ordered.length > 0 && (
+        <CardRail title={`Visions (${ordered.length})`}>{ordered.map(visionCard)}</CardRail>
       )}
 
       {visions.fragments.length > 0 && (

@@ -4,8 +4,8 @@ import { rarityLabels } from '../characters/itemRarity'
 import {
   formatCopper,
   lineCost,
+  linesMissing,
   materialsSubtotal,
-  missingCount,
   stillToPay,
   totalCost,
 } from './craftingCost'
@@ -55,7 +55,7 @@ export function VisionCard({
   const total = totalCost(lines, vision.crafting_cost_cp)
   const toPay = stillToPay(lines, vision.crafting_cost_cp)
   const keys = lines.filter((line) => line.role === 'key')
-  const lacking = lines.filter((line) => missingCount(line) > 0).length
+  const lacking = linesMissing(lines)
   const attunement = attunementText(output.attunement)
 
   return (
@@ -81,6 +81,12 @@ export function VisionCard({
               <span className="journal-chip journal-chip--new">
                 <PixelIcon name="star" />
                 New
+              </span>
+            )}
+            {lacking === 0 && (
+              <span className="journal-chip journal-chip--ready">
+                <PixelIcon name="check" />
+                Materials ready
               </span>
             )}
             {vision.saved && <span className="journal-chip">Saved</span>}

@@ -1,4 +1,4 @@
-import type { LongRestResult, PackImportResult } from './craftingTypes'
+import type { LibrarySummary, LongRestResult, PackImportResult } from './craftingTypes'
 
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
@@ -33,4 +33,27 @@ export function describeRest(result: Pick<LongRestResult, 'character_count' | 'l
 /** "Nov 26, 2026, 9:04 PM", the way the guide dates a rest. */
 export function formatRestTime(iso: string) {
   return new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+/** "Dec 3" this year, "Dec 3, 2025" otherwise. */
+export function formatShortDate(iso: string, now = new Date()) {
+  const date = new Date(iso)
+  return date.toLocaleDateString(
+    'en-US',
+    date.getFullYear() === now.getFullYear()
+      ? { month: 'short', day: 'numeric' }
+      : { dateStyle: 'medium' },
+  )
+}
+
+/** A library's line in the DM's list: "120 items · 85 recipes · last import Dec 3". */
+export function describeLibrary(
+  library: Pick<LibrarySummary, 'item_count' | 'recipe_count' | 'last_import_at'>,
+  now = new Date(),
+) {
+  if (library.item_count + library.recipe_count === 0) return 'Empty. Import a pack to fill it.'
+  const parts = [plural(library.item_count, 'item'), plural(library.recipe_count, 'recipe')]
+  if (library.last_import_at)
+    parts.push(`last import ${formatShortDate(library.last_import_at, now)}`)
+  return parts.join(' · ')
 }

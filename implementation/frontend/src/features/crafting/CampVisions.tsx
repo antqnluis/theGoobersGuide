@@ -5,7 +5,7 @@ import type { CharacterSummary } from '../characters/characterTypes'
 import { ownCharacters } from './ownCharacters'
 import { visionsOptions } from './craftingQueries'
 import { RibbonTabs } from './RibbonTabs'
-import { VisionList } from './VisionList'
+import { VisionHead, VisionList } from './VisionList'
 import { VisionsDm } from './VisionsDm'
 import { useCraftingActions } from './useCraftingActions'
 import type { Vision } from './craftingTypes'
@@ -35,21 +35,25 @@ function CharacterVisions({
         </p>
       )}
       {visions.isPending && (
-        <p className="journal-status" role="status">
-          Reading your visions…
-        </p>
+        <VisionHead>
+          <p className="journal-status" role="status">
+            Reading your visions…
+          </p>
+        </VisionHead>
       )}
       {visions.isError && (
-        <div className="journal-status journal-status--error" role="alert">
-          <p>Your visions could not be loaded.</p>
-          <button
-            className="journal-button journal-button--secondary"
-            onClick={() => void visions.refetch()}
-            type="button"
-          >
-            Try again
-          </button>
-        </div>
+        <VisionHead>
+          <div className="journal-status journal-status--error" role="alert">
+            <p>Your visions could not be loaded.</p>
+            <button
+              className="journal-button journal-button--secondary"
+              onClick={() => void visions.refetch()}
+              type="button"
+            >
+              Try again
+            </button>
+          </div>
+        </VisionHead>
       )}
       {visions.isSuccess && (
         <VisionList
@@ -125,9 +129,9 @@ export function CampVisions({
         </p>
       )}
       {showing === 'visions' && character && (
-        <>
+        <div className="vision-page">
           {own.length > 1 && (
-            <div className="journal-field">
+            <div className="journal-field vision-picker">
               <label htmlFor={pickerId}>Character</label>
               <select
                 className="journal-input"
@@ -150,7 +154,7 @@ export function CampVisions({
             key={character.id}
             userId={userId}
           />
-        </>
+        </div>
       )}
     </CampPanel>
   )

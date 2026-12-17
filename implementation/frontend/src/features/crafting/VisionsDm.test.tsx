@@ -64,6 +64,12 @@ const cardOf = (heading: HTMLElement) => within(heading.closest('li') as HTMLEle
 const card = (name: string) => cardOf(screen.getByRole('heading', { name }))
 /** A library's card, waiting for the list to load. */
 const cardWhenLoaded = async (name: string) => cardOf(await screen.findByRole('heading', { name }))
+/** Opens a library's Manage section and returns its card. */
+async function manage(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const found = await cardWhenLoaded(name)
+  await user.click(found.getByRole('button', { name: 'Manage' }))
+  return found
+}
 
 describe('VisionsDm', () => {
   it('loads nothing until the area is opened', () => {
@@ -197,16 +203,19 @@ describe('VisionsDm', () => {
     })
     const { user } = setup()
     await user.click(
-      await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Rename' }),
+      (await manage(user, 'Wyvern Components')).getByRole('button', { name: 'Rename' }),
     )
-    // The rename form is in the list, above the new-library form.
-    const [name] = screen.getAllByLabelText('Library name')
+    // The rename form takes the library's place, with the caret in the name.
+    const name = screen.getByLabelText('Library name')
     expect(name).toHaveValue('Wyvern Components')
+    expect(name).toHaveFocus()
     await user.clear(name)
     await user.type(name, 'Renamed')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(updateLibrary).toHaveBeenCalledWith('lib-1', 'Renamed', '')
     expect(await screen.findByRole('heading', { name: 'Renamed' })).toBeVisible()
+    // Focus goes back to where the rename began.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Manage' })).toHaveFocus())
   })
 
   it('shows what deleting affects, and deletes only on confirmation', async () => {
@@ -222,7 +231,7 @@ describe('VisionsDm', () => {
     })
     const { user, onNotice } = setup()
     await user.click(
-      await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Delete' }),
+      (await manage(user, 'Wyvern Components')).getByRole('button', { name: 'Delete' }),
     )
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Delete Wyvern Components?')
@@ -235,6 +244,7 @@ describe('VisionsDm', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(deleteLibrary).not.toHaveBeenCalled()
+    expect(card('Wyvern Components').getByRole('button', { name: 'Manage' })).toHaveFocus()
 
     await user.click(card('Wyvern Components').getByRole('button', { name: 'Delete' }))
     await user.click(await screen.findByRole('button', { name: 'Delete library' }))
@@ -256,7 +266,7 @@ describe('VisionsDm', () => {
     vi.mocked(deleteLibrary).mockRejectedValue(new Error('offline'))
     const { user } = setup()
     await user.click(
-      await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Delete' }),
+      (await manage(user, 'Wyvern Components')).getByRole('button', { name: 'Delete' }),
     )
     await user.click(await screen.findByRole('button', { name: 'Delete library' }))
     expect(await screen.findByText(/couldn’t be deleted/)).toBeVisible()
@@ -268,7 +278,7 @@ describe('VisionsDm', () => {
     vi.mocked(previewLibraryDelete).mockRejectedValue(new Error('offline'))
     const { user, onNotice } = setup()
     await user.click(
-      await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Delete' }),
+      (await manage(user, 'Wyvern Components')).getByRole('button', { name: 'Delete' }),
     )
     await waitFor(() =>
       expect(onNotice).toHaveBeenCalledWith('That library couldn’t be checked. Try again.'),
@@ -303,8 +313,25 @@ describe('VisionsDm', () => {
       await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Browse' }),
     )
     expect(await screen.findByRole('button', { name: 'Items (6)' })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Back to libraries' }))
-    expect(await screen.findByRole('button', { name: 'Import pack' })).toBeVisible()
+    // The browser lands on the library's name, and the long rest stays above it.
+    expect(screen.getByRole('heading', { name: 'Wyvern Components' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Call a long rest' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Libraries' }))
+    // Back on the list, focus returns to the Browse that opened it.
+    expect(await screen.findByRole('button', { name: 'Browse' })).toHaveFocus()
+  })
+
+  it('imports a pack from inside the browser', async () => {
+    vi.mocked(listLibraries).mockResolvedValue([wyvern])
+    const { user } = setup()
+    await user.click(
+      await (await cardWhenLoaded('Wyvern Components')).findByRole('button', { name: 'Browse' }),
+    )
+    await screen.findByRole('button', { name: 'Items (6)' })
+    await user.click(screen.getByRole('button', { name: 'Import pack' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Import a pack into Wyvern Components' }),
+    ).toBeInTheDocument()
   })
 
   it('opens the import dialog for the chosen library', async () => {
@@ -339,7 +366,8 @@ describe('VisionsDm', () => {
     const { user } = setup()
     await screen.findByRole('heading', { name: 'Wyvern Components' })
     expect(listImports).not.toHaveBeenCalled()
-    await user.click(card('Wyvern Components').getByText('Recent imports'))
+    await user.click(card('Wyvern Components').getByRole('button', { name: 'Manage' }))
+    expect(card('Wyvern Components').getByRole('heading', { name: 'Recent imports' })).toBeVisible()
     expect(
       await screen.findByText(/6 items added, 0 updated; 3 recipes added, 0 updated/),
     ).toBeVisible()
@@ -351,8 +379,45 @@ describe('VisionsDm', () => {
     vi.mocked(listLibraries).mockResolvedValue([wyvern])
     const { user } = setup()
     await screen.findByRole('heading', { name: 'Wyvern Components' })
-    await user.click(card('Wyvern Components').getByText('Recent imports'))
+    await user.click(card('Wyvern Components').getByRole('button', { name: 'Manage' }))
     expect(await screen.findByText('Nothing has been imported yet.')).toBeVisible()
+  })
+
+  it('sums up each library: its items, recipes, and last import', async () => {
+    vi.mocked(listLibraries).mockResolvedValue([
+      library({
+        id: 'lib-1',
+        name: 'Wyvern Components',
+        item_count: 6,
+        recipe_count: 3,
+        last_import_at: '2025-11-27T10:00:00Z',
+      }),
+      drakkenheim,
+    ])
+    setup()
+    expect(
+      await (
+        await cardWhenLoaded('Wyvern Components')
+      ).findByText('6 items · 3 recipes · last import Nov 27, 2025'),
+    ).toBeVisible()
+    expect(card('Drakkenheim').getByText('Empty. Import a pack to fill it.')).toBeVisible()
+  })
+
+  it('opens a new library form from the heading once libraries exist', async () => {
+    vi.mocked(listLibraries).mockResolvedValue([wyvern])
+    vi.mocked(createLibrary).mockResolvedValue(drakkenheim)
+    const { user, onNotice } = setup()
+    await cardWhenLoaded('Wyvern Components')
+    expect(screen.queryByLabelText('Library name')).not.toBeInTheDocument()
+    const open = screen.getByRole('button', { name: 'New library' })
+    expect(open).toHaveAttribute('aria-expanded', 'false')
+    await user.click(open)
+    expect(open).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('Library name')).toHaveFocus()
+    await user.type(screen.getByLabelText('Library name'), 'Drakkenheim')
+    await user.click(screen.getByRole('button', { name: 'Create library' }))
+    await waitFor(() => expect(onNotice).toHaveBeenCalledWith('Created Drakkenheim'))
+    expect(screen.queryByLabelText('Library name')).not.toBeInTheDocument()
   })
 
   it('copies the pack prompt for a new library', async () => {
@@ -389,9 +454,10 @@ describe('Long rest', () => {
     await user.click(await screen.findByRole('button', { name: 'Call a long rest' }))
     const confirm = screen.getByRole('group', { name: 'Confirm long rest' })
     expect(confirm).toHaveTextContent('You won’t see what anyone receives')
+    expect(confirm).toHaveFocus()
     await user.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     expect(callLongRest).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Call a long rest' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Call a long rest' })).toHaveFocus()
   })
 
   it('calls the rest, tells the DM only how many characters it reached, and refreshes', async () => {

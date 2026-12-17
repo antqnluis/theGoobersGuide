@@ -35,6 +35,28 @@ export const materialsSubtotal = (lines: readonly CostLine[]) => sum(lines.map(l
 export const totalCost = (lines: readonly CostLine[], craftingCostCp: number) =>
   materialsSubtotal(lines) + craftingCostCp
 
+/** How many of a recipe's material lines the character is still short of. */
+export const linesMissing = (lines: readonly Pick<CostLine, 'need' | 'have'>[]) =>
+  lines.filter((line) => missingCount(line) > 0).length
+
+/**
+ * Visions in the order a player reads them: what a rest just brought first (so its seals sit
+ * together at the front), then, within each, what can be made now, then by fewest missing
+ * materials. Ties keep the database's order (by name), and the order never depends on which seals
+ * are broken, so a card opens in its seal's own place.
+ */
+export function byReadiness<
+  T extends { new: boolean; lines: readonly Pick<CostLine, 'need' | 'have'>[] },
+>(visions: readonly T[]): T[] {
+  return visions
+    .map((vision, index) => ({ vision, index, missing: linesMissing(vision.lines) }))
+    .sort(
+      (a, b) =>
+        Number(b.vision.new) - Number(a.vision.new) || a.missing - b.missing || a.index - b.index,
+    )
+    .map(({ vision }) => vision)
+}
+
 /** The missing materials' value plus the crafting cost. */
 export const stillToPay = (lines: readonly CostLine[], craftingCostCp: number) =>
   sum(lines.map(missingCost)) + craftingCostCp
