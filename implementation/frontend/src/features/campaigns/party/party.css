@@ -1,0 +1,541 @@
+/* The Bedroll circle: the party at a glance, each adventurer's vitals, and the night watch.
+   Everything sits inside `.camp-panel`, so it borrows the journal's ink, rule, and brass. */
+
+/* The Party page sizes itself by its own width, not the viewport's: the journal docks at the
+   side on a wide screen and fills a phone. */
+.party-circle {
+  container: party-circle / inline-size;
+}
+
+/* ---- Around the fire ---------------------------------------------------- */
+
+.party-muster {
+  display: grid;
+  gap: 12px;
+}
+
+.party-muster h3,
+.party-watch h3,
+.party-bedrolls__heading {
+  margin-bottom: 0;
+}
+
+.party-muster__verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--journal-brass-deep);
+  border-radius: var(--journal-radius);
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--journal-field) 60%, transparent);
+  color: var(--journal-ink);
+  font: 400 1.05rem / 1.45 var(--journal-font-display);
+  text-wrap: pretty;
+}
+
+.party-muster__verdict .pixel-icon {
+  flex: none;
+  margin-block-start: 3px;
+  color: var(--journal-oxblood);
+}
+
+.party-muster__verdict[data-verdict='down'] {
+  border-color: var(--journal-oxblood);
+  background: color-mix(in srgb, var(--journal-oxblood) 12%, transparent);
+}
+
+.party-muster__verdict[data-verdict='long-rest'] {
+  border-color: var(--journal-oxblood);
+}
+
+.party-muster__verdict[data-verdict='ready'] {
+  border-color: var(--journal-forest);
+}
+
+.party-muster__verdict[data-verdict='reading'],
+.party-muster__verdict[data-verdict='unknown'] {
+  border-color: var(--journal-rule);
+  background: color-mix(in srgb, var(--journal-field) 45%, transparent);
+  color: var(--journal-ink-soft);
+}
+
+.party-muster__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.party-muster__fact {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border: 1px dashed var(--journal-line);
+  border-radius: var(--journal-radius);
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--journal-field) 45%, transparent);
+}
+
+.party-muster__fact dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--journal-ink-soft);
+  font: 700 0.7rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.party-muster__fact dt .pixel-icon {
+  color: var(--journal-oxblood);
+}
+
+.party-muster__fact dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+.party-muster__value {
+  display: grid;
+  gap: 6px;
+  color: var(--journal-ink);
+  min-width: 0;
+  font: 600 1.3rem / 1.15 var(--journal-font-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.party-muster__detail {
+  color: var(--journal-ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.party-muster__meter,
+.bedroll-hp__bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--journal-line);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--journal-ink) 8%, transparent);
+}
+
+.party-muster__meter > span,
+.bedroll-hp__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--journal-forest);
+  transition: width 400ms ease;
+}
+
+.party-muster__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--journal-ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.party-muster__note > span,
+.party-muster__note > p {
+  flex: 1 1 14rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.party-muster__note .pixel-icon {
+  flex: none;
+}
+
+.party-muster__note--alert {
+  border: 1px dashed var(--journal-oxblood);
+  border-radius: var(--journal-radius);
+  padding-inline: 10px 4px;
+  color: var(--journal-oxblood-deep);
+}
+
+.party-muster__note--alert .pixel-icon {
+  color: var(--journal-oxblood);
+}
+
+/* ---- The bedrolls -------------------------------------------------------- */
+
+/* Each bedroll has the same parts in the same places: portrait, who, and role on top; the
+   vitals; and the actions along the foot, pinned there however tall the card grows. */
+.party-circle .camp-panel .campaign-member-list > li {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.party-bedroll__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.party-bedroll__medallion {
+  flex: none;
+}
+
+.party-bedroll__head .campaign-member-list__who {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.party-circle .campaign-member-list__handle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-bedroll__head > .campaign-member-list__role {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: 4px;
+}
+
+.party-bedroll__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-block-start: auto;
+}
+
+.party-bedroll__actions:empty {
+  display: none;
+}
+
+.party-bedroll__actions > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.camp-panel .campaign-member-list li:has(.bedroll-vitals[data-condition='bloodied']) {
+  border-color: color-mix(in srgb, var(--journal-oxblood) 55%, var(--journal-rule));
+}
+
+.camp-panel .campaign-member-list li:has(.bedroll-vitals[data-condition='down']) {
+  border-color: var(--journal-oxblood);
+  background: color-mix(in srgb, var(--journal-oxblood) 8%, var(--journal-field));
+}
+
+.camp-panel
+  .campaign-member-list
+  li:has(.bedroll-vitals[data-condition='down'])
+  .journal-medallion {
+  filter: grayscale(0.85);
+}
+
+/* Wraps by its own width, so it fits a docked journal and a phone without a breakpoint. */
+.bedroll-vitals {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-content: flex-start;
+  align-items: center;
+  border-top: 1px dashed var(--journal-rule);
+  padding-top: 8px;
+}
+
+.bedroll-vitals--quiet {
+  display: block;
+  margin: 0;
+  color: var(--journal-ink-soft);
+  font-size: 0.88rem;
+}
+
+.bedroll-hp {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bedroll-stats,
+.bedroll-slots {
+  flex: 1 1 auto;
+}
+
+.bedroll-hp__line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  color: var(--journal-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.bedroll-hp__line .pixel-icon {
+  align-self: center;
+  color: var(--journal-oxblood);
+}
+
+.bedroll-hp__line strong {
+  font: 600 1.25rem / 1 var(--journal-font-display);
+}
+
+.bedroll-hp__max {
+  color: var(--journal-ink-soft);
+}
+
+.bedroll-hp__temp {
+  border-radius: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--journal-brass-deep);
+  background: color-mix(in srgb, var(--journal-brass) 30%, transparent);
+  color: var(--journal-ink);
+  font: 700 0.75rem / 1.4 var(--journal-font-ui);
+  white-space: nowrap;
+}
+
+.bedroll-hp__gauge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bedroll-hp__gauge .bedroll-hp__bar {
+  flex: 1 1 auto;
+}
+
+.bedroll-hp__condition {
+  flex: none;
+  min-width: 5.5em;
+  text-align: end;
+  color: var(--journal-forest);
+  font: 700 0.7rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bedroll-vitals[data-condition='wounded'] .bedroll-hp__condition {
+  color: var(--journal-brass-deep);
+}
+
+.bedroll-vitals[data-condition='wounded'] .bedroll-hp__bar > span {
+  background: var(--journal-brass-deep);
+}
+
+.bedroll-vitals:is([data-condition='bloodied'], [data-condition='down']) .bedroll-hp__condition {
+  color: var(--journal-oxblood);
+}
+
+.bedroll-vitals[data-condition='bloodied'] .bedroll-hp__bar > span {
+  background: var(--journal-oxblood);
+}
+
+.bedroll-vitals[data-condition='unknown'] .bedroll-hp__condition {
+  color: var(--journal-ink-soft);
+}
+
+.bedroll-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+}
+
+.bedroll-stats > div {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+}
+
+.bedroll-stats dt {
+  color: var(--journal-ink-soft);
+  font: 700 0.72rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bedroll-stats dd {
+  margin: 0;
+  color: var(--journal-ink);
+  font: 600 1.05rem / 1.35 var(--journal-font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bedroll-slots {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.bedroll-slots__label {
+  color: var(--journal-ink-soft);
+  font: 700 0.72rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bedroll-slots ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camp-panel .campaign-member-list .bedroll-slots li {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.bedroll-slots__level {
+  color: var(--journal-ink-soft);
+  font: 700 0.72rem / 1 var(--journal-font-ui);
+}
+
+.bedroll-slots__pips {
+  display: flex;
+  gap: 3px;
+}
+
+.bedroll-slots__pips i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--journal-brass-deep);
+  border-radius: 50%;
+  background: var(--journal-lantern);
+}
+
+/* Spent: an empty ring, so spent and unspent differ in shape as well as colour. */
+.bedroll-slots__pips i[data-spent] {
+  background: transparent;
+}
+
+.bedroll-slots__count {
+  color: var(--journal-ink);
+  font: 600 0.95rem / 1 var(--journal-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Night watch --------------------------------------------------------- */
+
+.party-watch {
+  display: grid;
+  gap: 10px;
+}
+
+.party-watch__lede {
+  margin: 0;
+  color: var(--journal-ink-soft);
+  line-height: 1.5;
+}
+
+.party-watch__list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each watch spans the list's columns, so names and sightings line up down the rota. */
+.party-watch__list li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: 4px 14px;
+  align-items: baseline;
+  border-bottom: 1px dotted var(--journal-rule);
+  padding: 9px 2px;
+}
+
+.party-watch__list li:last-child {
+  border-bottom: 0;
+}
+
+.party-watch__name {
+  color: var(--journal-oxblood);
+  font: 700 0.75rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.party-watch__keepers {
+  color: var(--journal-ink);
+  font: 600 1.05rem / 1.3 var(--journal-font-display);
+  overflow-wrap: anywhere;
+}
+
+.party-watch__sight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--journal-ink-soft);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 34rem) {
+  .party-watch__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-muster__meter > span,
+  .bedroll-hp__bar > span {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .party-muster__meter > span,
+  .bedroll-hp__bar > span,
+  .bedroll-slots__pips i:not([data-spent]) {
+    background: CanvasText;
+  }
+}
+
+/* ---- Room to spread out --------------------------------------------------- */
+
+/* A wide journal lays the bedrolls out two abreast. */
+@container party-circle (min-width: 46rem) {
+  /* Every bedroll the same size: two columns, and every row as tall as the tallest. */
+  .camp-panel .campaign-member-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+
+  .party-muster__verdict {
+    font-size: 1.15rem;
+  }
+
+  /* Four across, so seven facts settle as four and three rather than five and an orphan pair. */
+  .party-muster__facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Keep each watch's sighting within reach of its keepers' names. */
+  .party-watch__list {
+    max-width: 44rem;
+  }
+}
