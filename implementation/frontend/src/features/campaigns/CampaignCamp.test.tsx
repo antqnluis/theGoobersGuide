@@ -47,6 +47,7 @@ function campElement({
       characters={<h2 id="camp-characters-heading">My characters</h2>}
       adventures={<h2 id="camp-adventures-heading">Adventures</h2>}
       notes={<h2 id="camp-notes-heading">Notes & NPCs</h2>}
+      visions={<h2 id="camp-visions-heading">The Maker’s Visions</h2>}
       settings={<h2 id="camp-settings-heading">Campaign settings</h2>}
       title={<h1 id="campaign-workspace-heading">The Red Hand</h1>}
     />
@@ -328,6 +329,7 @@ describe('CampaignCamp frame loop cleanup', () => {
           characters={<h2 id="camp-characters-heading">Characters</h2>}
           adventures={<h2 id="camp-adventures-heading">Adventures</h2>}
           notes={<h2 id="camp-notes-heading">Notes</h2>}
+          visions={<h2 id="camp-visions-heading">The Maker’s Visions</h2>}
           settings={<h2 id="camp-settings-heading">Settings</h2>}
           title={<h1 id="campaign-workspace-heading">The Red Hand</h1>}
         />,
@@ -359,6 +361,15 @@ describe('CampaignCamp waiting count', () => {
       expect(entry).not.toHaveTextContent('(')
       expect(entry).not.toHaveAttribute('aria-label')
     }
+  })
+
+  it('names new visions at the shrine as new, and lets any member open it', async () => {
+    renderCamp({ isOwner: false, waiting: { visions: 2 } })
+    const entry = screen.getByRole('button', { name: 'Visions, 2 new' })
+    expect(entry).toHaveTextContent('Visions (2)')
+    expect(entry).toHaveTextContent('Shrine stone')
+    await userEvent.setup().click(entry)
+    expect(screen.getByRole('dialog', { name: 'The Maker’s Visions' })).toBeVisible()
   })
 
   it('puts a count only on the entries it is given', () => {

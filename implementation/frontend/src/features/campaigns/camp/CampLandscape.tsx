@@ -15,6 +15,7 @@ import {
   flame,
   hearth,
   particles,
+  shrineGlow,
   skyFxBottom,
   smoke,
   twinkles,
@@ -38,6 +39,7 @@ import { baseSpriteId, frameSpriteId, outlineTargets, type PartyFigure } from '.
 import { campRamps, variantKey, type CampWorld } from './campPalette'
 import { layerOffset, layerOrigin, parallax, projectToDevice, type View } from './campProjection'
 import { breathMs, type CampRig, type RigFrame } from './campRig'
+import { hearthGlow } from './hearthLight'
 
 /** The pools of light are the same for every camp, so they are built once, on first use. */
 const poolCache = new Map<'light' | 'glow', HTMLCanvasElement[]>()
@@ -92,6 +94,8 @@ export default function CampLandscape({
   rig,
   figures,
   highlight,
+  shrineLit = false,
+  onHearth,
   onReady,
   onFail,
 }: {
@@ -105,6 +109,10 @@ export default function CampLandscape({
   figures: readonly PartyFigure[]
   /** The destination to outline: hovered, focused, or open. */
   highlight: CampLocationId | null
+  /** The shrine glows while the viewer has new visions waiting. */
+  shrineLit?: boolean
+  /** Told how strongly the fire is lit on each frame, so the open journal can flicker with it. */
+  onHearth?: (glow: number) => void
   onReady: () => void
   onFail: () => void
 }) {
@@ -121,6 +129,11 @@ export default function CampLandscape({
   // The newest highlight, for frames drawn between renders.
   const highlightRef = useRef(highlight)
   const redrawOutline = useRef<(() => void) | null>(null)
+  // The newest listener, for frames drawn between renders.
+  const hearthListener = useRef(onHearth)
+  useEffect(() => {
+    hearthListener.current = onHearth
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -229,7 +242,7 @@ export default function CampLandscape({
       const bob = Math.floor(frame.time / breathMs)
       const key = `${frame.cameraX}|${frame.cameraY}|${bob}`
       if (!force && drawn?.key === key) return
-      const ops = planScene(scene, world.kind, sizes, figures, bob)
+      const ops = planScene(scene, world.kind, sizes, figures, bob, shrineLit)
       artContext.fillStyle = ramps.sky[0]
       artContext.fillRect(0, 0, art.width, art.height)
       for (const op of ops) {
@@ -280,6 +293,7 @@ export default function CampLandscape({
       fillRects(fxContext, smoke(frame.tick), ground)
       fillRects(fxContext, flame(frame.tick, frame.flare, lift), ground)
       fillRects(fxContext, embers(frame.tick, frame.flare), ground)
+      if (shrineLit) fillRects(fxContext, shrineGlow(frame.tick, settled), ground)
     }
 
     // The firelight: the pool of light is drawn once per flicker level, then laid over the
@@ -305,6 +319,7 @@ export default function CampLandscape({
 
       const level = settled ? flickerLevels - 1 : flickerLevel(frame.tick)
       const swell = 1 + frame.flare * 0.18
+      hearthListener.current?.(hearthGlow(level, frame.flare, settled))
       const pool = pools[level]
       const centre = projectToDevice(lightCentre, scene)
       const w = pool.width * scale * swell
@@ -366,7 +381,7 @@ export default function CampLandscape({
       unsubscribe()
       redrawOutline.current = null
     }
-  }, [all, view, world.kind, ramps, figures, rig, onReady, onFail])
+  }, [all, view, world.kind, ramps, figures, shrineLit, rig, onReady, onFail])
 
   // Sized from device pixels, not the container, so a fractional-height box
   // never stretches the art off the pixel grid.

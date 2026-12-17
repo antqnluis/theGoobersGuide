@@ -7,6 +7,9 @@ import { CharacterTent, type TentView } from '../characters/CharacterTent'
 import type { CharacterConfirmation } from '../characters/CharacterStatusControls'
 import { useCharacterActions } from '../characters/useCharacterActions'
 import { CampAdventures, type AdventureScreen } from '../adventures/CampAdventures'
+import { CampVisions } from '../crafting/CampVisions'
+import { craftingPrefix, visionsOptions } from '../crafting/craftingQueries'
+import { useSealedCount } from '../crafting/visionReveal'
 import {
   adventuresKey,
   adventuresOptions,
@@ -111,6 +114,8 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   const [adventureDirty, setAdventureDirty] = useState(false)
   // The adventures load when the Adventures destination is first opened, and refresh each time after.
   const [adventuresOpened, setAdventuresOpened] = useState(false)
+  // The Maker's Visions load when the shrine is first opened, and refresh each time after.
+  const [visionsOpened, setVisionsOpened] = useState(false)
   // A shared sheet opened read-only from the Party panel.
   const [partySheetId, setPartySheetId] = useState<string | null>(null)
   const toasts = useCampToasts()
@@ -145,6 +150,27 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
       userId,
       Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
     ),
+  )
+  // The shrine glows and the Places entry counts what the viewer's active character has new and
+  // has not yet unsealed.
+  // Read when the camp opens, kept live by useCampaignLive, and refetched on focus. A failed
+  // read shows no count.
+  const activeCharacterId =
+    (charactersQuery.data ?? []).find(
+      (character) => character.owner_id === userId && character.status === 'active',
+    )?.id ?? ''
+  const visionsQuery = useQuery(
+    visionsOptions(activeCharacterId, userId, Boolean(userId) && Boolean(campaignQuery.data)),
+  )
+  const newVisionIds = [
+    ...(visionsQuery.data?.visions ?? []).filter((vision) => vision.new).map((v) => v.recipe_id),
+    ...(visionsQuery.data?.fragments ?? []).filter((fragment) => fragment.new).map((f) => f.id),
+  ]
+  // What is still sealed is what waits: breaking the seals puts the shrine's glow out.
+  const newVisionCount = useSealedCount(
+    activeCharacterId,
+    visionsQuery.data?.last_rest_at ?? null,
+    newVisionIds,
   )
   const overviewQuery = useQuery(
     overviewOptions(
@@ -364,7 +390,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         notes: noteDirty || npcDirty,
         adventures: adventureDirty,
       }}
-      waiting={{ adventures: requestCount.data ?? 0 }}
+      waiting={{ adventures: requestCount.data ?? 0, visions: newVisionCount }}
       onDestinationChange={(id) => {
         if (id === 'adventures') {
           if (adventuresOpened) {
@@ -376,6 +402,12 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
               void queryClient.invalidateQueries({ queryKey })
             }
           } else setAdventuresOpened(true)
+          return
+        }
+        if (id === 'visions') {
+          if (visionsOpened) {
+            void queryClient.invalidateQueries({ queryKey: craftingPrefix })
+          } else setVisionsOpened(true)
           return
         }
         if (id !== 'notes') return
@@ -611,6 +643,16 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
             userId={userId}
           />
         )
+      }
+      visions={
+        <CampVisions
+          campaignId={campaignId}
+          characters={charactersQuery.data ?? []}
+          enabled={visionsOpened}
+          isOwner={isOwner}
+          onNotice={toasts.push}
+          userId={userId}
+        />
       }
       settings={
         <CampPanel

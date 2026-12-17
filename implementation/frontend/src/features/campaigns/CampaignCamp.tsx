@@ -39,6 +39,7 @@ import { hitRect, isInFrame, projectToDevice } from './camp/campProjection'
 import type { RigFrame } from './camp/campRig'
 import { useCampRig } from './camp/useCampRig'
 import { useCampView, type CampMeasure } from './camp/useCampView'
+import { hearthStrength } from './camp/hearthLight'
 import { useDestinationDialog } from './camp/useDestinationDialog'
 import { useDiceHost } from '../dice/useDice'
 import { CampSettings } from './camp/CampSettings'
@@ -83,6 +84,7 @@ class SceneBoundary extends Component<
 function leaveName(id: CampLocationId | undefined) {
   if (id === 'notes') return 'the journal'
   if (id === 'adventures') return 'the map table'
+  if (id === 'visions') return 'the shrine'
   return 'the tent'
 }
 
@@ -110,6 +112,7 @@ export function CampaignCamp({
   characters,
   adventures,
   notes,
+  visions,
   settings,
   partyDrawer,
   characterFolio = false,
@@ -160,6 +163,7 @@ export function CampaignCamp({
   characters: ReactNode
   adventures: ReactNode
   notes: ReactNode
+  visions: ReactNode
   settings: ReactNode
   /** A collapsible tab on the Party page's side (appearance), shown only there. */
   partyDrawer?: ReactNode
@@ -196,6 +200,16 @@ export function CampaignCamp({
     scope: campRef,
   })
   const [leaveAsked, setLeaveAsked] = useState(false)
+  // The campfire's flicker, handed to the open journal's light without re-rendering it.
+  const hearthRef = useRef<HTMLDivElement>(null)
+  const onHearth = useCallback(
+    (glow: number) => {
+      const hearth = hearthRef.current
+      if (hearth && dialogRef.current?.open)
+        hearth.style.setProperty('--hearth-glow', glow.toFixed(3))
+    },
+    [dialogRef],
+  )
   const destinationRef = useRef(onDestinationChange)
   useEffect(() => {
     destinationRef.current = onDestinationChange
@@ -219,7 +233,10 @@ export function CampaignCamp({
         : 'journal'
       : active?.id === 'party' && partyFolio
         ? 'folio'
-        : active?.id === 'adventures' || active?.id === 'notes' || active?.id === 'party'
+        : active?.id === 'adventures' ||
+            active?.id === 'notes' ||
+            active?.id === 'party' ||
+            active?.id === 'visions'
           ? 'wide'
           : 'journal'
   const folioOpen =
@@ -512,7 +529,11 @@ export function CampaignCamp({
       <li key={location.id}>
         <button
           aria-haspopup="dialog"
-          aria-label={waitingHere > 0 ? `${location.label}, ${waitingHere} waiting` : undefined}
+          aria-label={
+            waitingHere > 0
+              ? `${location.label}, ${waitingHere} ${location.id === 'visions' ? 'new' : 'waiting'}`
+              : undefined
+          }
           className="camp-places__destination"
           data-location={location.id}
           onClick={(event) => open(location, event.currentTarget)}
@@ -633,6 +654,8 @@ export function CampaignCamp({
                 rig={rig}
                 figures={figures}
                 highlight={highlight}
+                shrineLit={(waiting.visions ?? 0) > 0}
+                onHearth={onHearth}
                 onFail={onFail}
                 onReady={onReady}
                 view={measure.view}
@@ -714,7 +737,24 @@ export function CampaignCamp({
             <section hidden={active?.id !== 'characters'}>{characters}</section>
             <section hidden={active?.id !== 'adventures'}>{adventures}</section>
             <section hidden={active?.id !== 'notes'}>{notes}</section>
+            <section hidden={active?.id !== 'visions'}>{visions}</section>
             {isOwner && <section hidden={active?.id !== 'settings'}>{settings}</section>}
+          </div>
+          {/* The campfire's light on the open book; the scene's flicker writes --hearth-glow. */}
+          <div
+            aria-hidden="true"
+            className="camp-hearth"
+            ref={hearthRef}
+            style={
+              active
+                ? ({ '--hearth-strength': hearthStrength[active.id] ?? 0.1 } as CSSProperties)
+                : undefined
+            }
+          />
+          <div aria-hidden="true" className="camp-embers">
+            {Array.from({ length: 8 }, (_, ember) => (
+              <i key={ember} />
+            ))}
           </div>
         </div>
         {active?.id === 'party' && !partyFolio && partyDrawer}

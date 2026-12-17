@@ -2,15 +2,22 @@
 
 export const maxDocumentBytes = 1_000_000
 
+/** A byte limit as the copy states it: 1_000_000 -> "1 MB". */
+export function formatMegabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toLocaleString('en-US')} MB`
+}
+
 export const documentFormats = {
   character: 'the-goobers-guide-character',
   update: 'the-goobers-guide-character-update',
   handoff: 'the-goobers-guide-adventure-handoff',
+  crafting: 'the-goobers-guide-crafting-pack',
 } as const
 
 export const characterDocumentVersion = 3
 export const updateDocumentVersion = 2
 export const handoffDocumentVersion = 1
+export const craftingPackVersion = 1
 
 export type JsonRead = { ok: true; value: unknown } | { ok: false; message: string }
 
@@ -23,11 +30,15 @@ const fence = /^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```$/
 /**
  * Reads pasted or uploaded text as one JSON value. Outside writing assistants often wrap their
  * answer in a Markdown code fence, so a single surrounding fence is removed; nothing else is
- * interpreted. The text is never executed or rendered.
+ * interpreted. The text is never executed or rendered. `maxBytes` defaults to the shared 1 MB
+ * limit; crafting packs pass their own, larger one.
  */
-export function readJsonDocument(text: string): JsonRead {
-  if (new TextEncoder().encode(text).length >= maxDocumentBytes) {
-    return { ok: false, message: 'This file is too large. Use a document under 1 MB.' }
+export function readJsonDocument(text: string, maxBytes: number = maxDocumentBytes): JsonRead {
+  if (new TextEncoder().encode(text).length >= maxBytes) {
+    return {
+      ok: false,
+      message: `This file is too large. Use a document under ${formatMegabytes(maxBytes)}.`,
+    }
   }
   let source = text.trim()
   if (source === '') return { ok: false, message: 'Paste a document first.' }
@@ -49,6 +60,8 @@ export const regenerateUpdateMessage =
   'This document uses a different format version. Copy the current update prompt and generate the update again.'
 export const regenerateHandoffMessage =
   'This document uses a different format version. Copy the current handoff prompt and generate the proposal again.'
+export const regenerateCraftingMessage =
+  'This pack uses a different format version. Copy the current pack prompt and generate the pack again.'
 
 /**
  * What to say when a document is a known Goobers Guide format, but not the one being read:
@@ -63,18 +76,32 @@ export const wrongFormatMessages: WrongFormatMessages = {
       'This is an update document. Open the character and use Import updates.',
     [documentFormats.handoff]:
       'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
+    [documentFormats.crafting]:
+      'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
   },
   [documentFormats.update]: {
     [documentFormats.character]:
       'This is a character document. Use Import character from the tent to create a new character.',
     [documentFormats.handoff]:
       'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
+    [documentFormats.crafting]:
+      'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
   },
   [documentFormats.handoff]: {
     [documentFormats.character]:
       'This is a character document. Use Import character from the tent to create a new character.',
     [documentFormats.update]:
       'This is a character update. Open the character and use Import updates.',
+    [documentFormats.crafting]:
+      'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
+  },
+  [documentFormats.crafting]: {
+    [documentFormats.character]:
+      'This is a character document. Use Import character from the tent to create a new character.',
+    [documentFormats.update]:
+      'This is a character update. Open the character and use Import updates.',
+    [documentFormats.handoff]:
+      'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
   },
 }
 
