@@ -56,6 +56,7 @@ const sheet: CharacterSheet = {
   updated_at: 'new-stamp',
   sheet: defaultSheetBody(),
   spell_slots_used: {},
+  spell_slot_casts: {},
 }
 
 function setup() {

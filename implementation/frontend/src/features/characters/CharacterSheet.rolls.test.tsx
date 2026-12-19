@@ -96,7 +96,7 @@ function renderSheet({
       <CharacterSheet
         actions={{
           saveVitals: vi.fn(),
-          saveSlotsUsed: vi.fn(),
+          saveSlots: vi.fn(),
           saveSheet: vi.fn(),
           adjustCurrency: vi.fn(),
           addItem: vi.fn(),

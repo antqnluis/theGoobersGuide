@@ -1,6 +1,6 @@
 import type { SheetRoll } from '../dice/RollButton'
 import { attackDamageRoll } from './characterRolls'
-import type { CharacterSpell } from './characterTypes'
+import type { CharacterSheetBody, CharacterSpell } from './characterTypes'
 import { ordinal } from './spellSlots'
 
 /** Level 0 is a cantrip; the rest are "1st level" and up. */
@@ -22,6 +22,7 @@ export function newSpell(name: string, level: number): CharacterSpell {
     description: '',
     concentration: false,
     ritual: false,
+    prepared: false,
   }
 }
 
@@ -58,4 +59,18 @@ export function spellDamageRoll(spell: CharacterSpell, characterId: string): She
     { id: spell.id, name: spell.name, bonus: '', damage: spell.damage, notes: '' },
     characterId,
   )
+}
+
+/** The body with one spell's prepared flag flipped; unchanged when no spell has that id. */
+export function togglePrepared<Body extends Pick<CharacterSheetBody, 'spell_list'>>(
+  body: Body,
+  spellId: string,
+): Body {
+  if (!body.spell_list.some((spell) => spell.id === spellId)) return body
+  return {
+    ...body,
+    spell_list: body.spell_list.map((spell) =>
+      spell.id === spellId ? { ...spell, prepared: !spell.prepared } : spell,
+    ),
+  }
 }

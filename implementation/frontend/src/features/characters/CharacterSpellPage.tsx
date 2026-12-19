@@ -2,16 +2,20 @@ import { useQuery } from '@tanstack/react-query'
 import { characterSheetOptions } from './characterQueries'
 import type { CharacterSummary } from './characterTypes'
 import { SpellBookView } from './SpellBookView'
+import { togglePrepared } from './spellEntries'
 import type { useCharacterActions } from './useCharacterActions'
 
 /** A character's spells on a page of their own, opened from the sheet's Spells tab. */
 export function CharacterSpellPage({
   actions,
   character,
+  onNotice,
   userId,
 }: {
-  actions: Pick<ReturnType<typeof useCharacterActions>, 'saveSlotsUsed' | 'pendingAction'>
+  actions: Pick<ReturnType<typeof useCharacterActions>, 'saveSlots' | 'saveSheet' | 'pendingAction'>
   character: CharacterSummary
+  /** The journal's toast, which confirms each cast. */
+  onNotice?: (notice: string) => void
   userId: string
 }) {
   const query = useQuery(characterSheetOptions(character.id, userId))
@@ -42,15 +46,29 @@ export function CharacterSpellPage({
     return <p className="journal-status">This sheet is no longer available.</p>
   }
 
+  const sheet = query.data
   return (
     <div className="spell-page">
       <SpellBookView
-        body={query.data.sheet}
+        body={sheet.sheet}
         characterId={owner ? character.id : null}
         disabled={actions.pendingAction !== null}
-        onChangeSlots={owner ? (next) => void actions.saveSlotsUsed(character.id, next) : undefined}
+        onNotice={owner ? onNotice : undefined}
+        onChangeSlots={
+          owner ? (used, casts) => actions.saveSlots(character.id, used, casts) : undefined
+        }
+        onTogglePrepared={
+          owner
+            ? (spell) =>
+                void actions.saveSheet(
+                  character.id,
+                  togglePrepared(sheet.sheet, spell.id),
+                  sheet.updated_at,
+                )
+            : undefined
+        }
         rollable={owner}
-        used={query.data.spell_slots_used}
+        slots={{ used: sheet.spell_slots_used, casts: sheet.spell_slot_casts }}
       />
     </div>
   )

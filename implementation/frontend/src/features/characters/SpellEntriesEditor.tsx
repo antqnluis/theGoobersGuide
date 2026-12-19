@@ -165,6 +165,17 @@ export function SpellEntriesEditor({
                     />
                     Ritual
                   </label>
+                  {spell.level > 0 && (
+                    <label className="spell-editor__check">
+                      <input
+                        checked={spell.prepared}
+                        disabled={disabled}
+                        onChange={(event) => change(spell.id, { prepared: event.target.checked })}
+                        type="checkbox"
+                      />
+                      Prepared
+                    </label>
+                  )}
                   <button
                     aria-label={`Remove ${spell.name || 'spell'}`}
                     className="journal-button journal-button--danger"

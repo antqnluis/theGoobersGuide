@@ -11,6 +11,7 @@ import {
   type CharacterVitals,
   type SkillKey,
   type SkillProficiency,
+  type SpellSlotCasts,
   type SpellSlotLevel,
   type SpellSlots,
 } from './characterTypes'
@@ -360,6 +361,27 @@ export function readSpellSlots(raw: unknown): SpellSlots {
   return slots
 }
 
+/**
+ * Reads the spell names cast into slots, by level. Levels outside 1 to 9, names that are not
+ * text of 1 to 80 characters, and lists longer than the most slots are dropped.
+ */
+export function readSpellSlotCasts(raw: unknown): SpellSlotCasts {
+  const casts: SpellSlotCasts = {}
+  if (!isRecord(raw)) return casts
+  for (const level of spellSlotLevels) {
+    const names = raw[level]
+    if (!Array.isArray(names)) continue
+    const kept = names
+      .filter(
+        (name): name is string =>
+          typeof name === 'string' && name.length >= 1 && name.length <= limits.spellName,
+      )
+      .slice(0, limits.spellSlotsMax)
+    if (kept.length > 0) casts[level] = kept
+  }
+  return casts
+}
+
 const spellTextLimits = {
   name: limits.spellName,
   casting_time: limits.spellCastingTime,
@@ -410,6 +432,7 @@ export function readSpellList(raw: unknown): CharacterSpell[] {
       description: text(entry.description, limits.spellDescription),
       concentration: entry.concentration === true,
       ritual: entry.ritual === true,
+      prepared: entry.prepared === true,
     })
   }
   return spells

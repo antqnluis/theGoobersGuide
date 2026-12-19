@@ -46,7 +46,7 @@ function makeActions(overrides: Record<string, unknown> = {}) {
     changeParty: vi.fn().mockResolvedValue(true),
     changeVisibility: vi.fn().mockResolvedValue(true),
     saveVitals: vi.fn().mockResolvedValue(true),
-    saveSlotsUsed: vi.fn().mockResolvedValue(true),
+    saveSlots: vi.fn().mockResolvedValue(true),
     saveSheet: vi.fn().mockResolvedValue(true),
     remove: vi.fn().mockResolvedValue(true),
     ...overrides,
