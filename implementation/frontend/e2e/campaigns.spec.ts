@@ -2962,25 +2962,11 @@ test('the sheet pages stack without an empty gap, and inventory and notes fold a
   // Inventory is in the right stack and does not push the notes down.
   expect(inventoryBox!.x).toBeGreaterThan(left.x + left.width / 2)
 
-  await dialog.getByRole('button', { name: 'Collapse inventory' }).click()
-  await expect(dialog.getByText('Supply 13', { exact: true })).toBeHidden()
-  await expect(dialog.getByRole('heading', { name: 'Inventory' })).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Expand inventory' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  )
-  const folded = await dialog.locator('[id^="sheet-section-inventory-"]').boundingBox()
-  expect(folded!.height).toBeLessThan(inventoryBox!.height)
+  // The inventory and the notes have tabs of their own, so neither folds.
+  await expect(dialog.getByRole('button', { name: /^(Collapse|Expand) / })).toHaveCount(0)
 
-  await dialog.getByRole('button', { name: 'Collapse features and notes' }).click()
-  await expect(dialog.getByText('Brave.')).toBeHidden()
-  await dialog.getByRole('button', { name: 'Expand features and notes' }).click()
-  await expect(dialog.getByText('Brave.')).toBeVisible()
-
-  // Choosing the tab for a folded section opens it.
   await dialog.getByRole('button', { name: 'Inventory', exact: true }).click()
   await expect(dialog.getByText('Supply 13', { exact: true })).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Collapse inventory' })).toBeVisible()
 })
 
 test('exports a character as a Markdown file', async ({ page }) => {
@@ -4108,13 +4094,15 @@ test('items can be added, edited, equipped, attuned, counted, and removed', asyn
   await expect(potion).toContainText('Quantity 5')
   expect(state.items![0].quantity).toBe(5)
 
-  await potion.getByRole('button', { name: 'Equip Healing potion' }).click()
-  await expect(potion.getByText('Equipped', { exact: true })).toBeVisible()
-  await potion.getByRole('button', { name: 'Attune Healing potion' }).click()
-  await expect(potion.getByText('Attuned', { exact: true })).toBeVisible()
+  const equip = potion.getByRole('button', { name: 'Equip Healing potion' })
+  const attune = potion.getByRole('button', { name: 'Attune Healing potion' })
+  await equip.click()
+  await expect(equip).toHaveAttribute('aria-pressed', 'true')
+  await attune.click()
+  await expect(attune).toHaveAttribute('aria-pressed', 'true')
   expect(state.items![0]).toMatchObject({ equipped: true, attuned: true })
-  await potion.getByRole('button', { name: 'Unequip Healing potion' }).click()
-  await expect(potion.getByText('Equipped', { exact: true })).toHaveCount(0)
+  await equip.click()
+  await expect(equip).toHaveAttribute('aria-pressed', 'false')
 
   await potion.getByRole('button', { name: 'Edit Healing potion' }).click()
   await dialog.getByLabel('Name', { exact: true }).fill('Greater healing potion')
@@ -4152,14 +4140,16 @@ test('the list shows carried weight, equipped items first, and the attunement wa
   const names = dialog.locator('.inventory-item__name')
   await expect(names).toHaveText(['Longsword', 'Healing potion', 'Rope'])
   // 3 + 4 × 0.5 + 10 = 15 lb, against Strength 10 × 15 = 150 lb.
-  await expect(dialog.getByText('Carrying 15 lb of 150 lb')).toBeVisible()
-  await expect(dialog.getByText('3 items')).toBeVisible()
+  const stat = (label: string) => dialog.locator('.inventory-stat', { hasText: label })
+  await expect(stat('Load')).toContainText('15 lb of 150 lb')
+  await expect(stat('Items')).toContainText('3')
 
   for (const name of ['Rope', 'Longsword', 'Healing potion']) {
-    await dialog.getByRole('button', { name: `Attune ${name}` }).click()
-    await expect(dialog.getByRole('button', { name: `End attunement to ${name}` })).toBeVisible()
+    const attune = dialog.getByRole('button', { name: `Attune ${name}` })
+    await attune.click()
+    await expect(attune).toHaveAttribute('aria-pressed', 'true')
   }
-  await expect(dialog.getByText('Attuned 3 of 3')).toBeVisible()
+  await expect(stat('Attuned')).toContainText('3 of 3')
   await expect(dialog.getByText('More than 3 attuned items')).toHaveCount(0)
 
   await dialog.getByRole('button', { name: 'Add item' }).click()
@@ -4270,7 +4260,10 @@ test('the tent stays open while a coin or item change is pending', async ({ page
   await expect(dialog.getByRole('button', { name: 'Equip Healing potion' })).toBeEnabled()
 
   release()
-  await expect(dialog.getByRole('button', { name: 'Unequip Rope' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Equip Rope' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(page.getByRole('button', { name: 'Back to camp' })).toBeEnabled()
 })
 

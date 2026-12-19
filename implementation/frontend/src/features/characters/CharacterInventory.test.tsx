@@ -73,6 +73,7 @@ function renderInventory({
 }
 
 const row = (name: string) => screen.getByText(name).closest('li') as HTMLElement
+const stat = (label: string) => screen.getByText(label, { selector: 'dt' }).parentElement!
 
 describe('CharacterInventory states', () => {
   it('shows a loading status, then the list', async () => {
@@ -114,7 +115,7 @@ describe('CharacterInventory states', () => {
 })
 
 describe('CharacterInventory list', () => {
-  it('lists equipped items first, then by name, with badges, weight, and a description', async () => {
+  it('lists equipped items first, then by name, with weight and a description', async () => {
     renderInventory({ items: [rope, potion, { ...sword, attuned: true }] })
     await screen.findByText('Rope')
     const names = screen
@@ -122,25 +123,56 @@ describe('CharacterInventory list', () => {
       .filter((entry) => entry.classList.contains('inventory-item'))
       .map((entry) => entry.querySelector('.inventory-item__name')?.textContent)
     expect(names).toEqual(['Longsword', 'Healing potion', 'Rope'])
-    expect(within(row('Longsword')).getByText('Equipped')).toBeInTheDocument()
-    expect(within(row('Longsword')).getByText('Attuned')).toBeInTheDocument()
     expect(within(row('Healing potion')).getByText('0.5 lb each')).toBeInTheDocument()
-    expect(within(row('Healing potion')).getByText('Quantity 4')).toBeInTheDocument()
+    expect(within(row('Healing potion')).getByText('2 lb in all')).toBeInTheDocument()
+    expect(within(row('Rope')).queryByText(/in all/)).not.toBeInTheDocument()
+    expect(
+      within(row('Healing potion')).getByRole('group', { name: 'Healing potion quantity' }),
+    ).toHaveTextContent('4')
     expect(within(row('Healing potion')).getByText('Description')).toBeInTheDocument()
     expect(within(row('Rope')).queryByText('Description')).not.toBeInTheDocument()
   })
 
+  it('groups the equipped items apart from the rest of the pack', async () => {
+    renderInventory()
+    await screen.findByText('Rope')
+    const equipped = screen.getByRole('list', { name: /Equipped/ })
+    const pack = screen.getByRole('list', { name: /In the pack/ })
+    expect(within(equipped).getByText('Longsword')).toBeInTheDocument()
+    expect(within(pack).getByText('Rope')).toBeInTheDocument()
+    expect(within(pack).queryByText('Longsword')).not.toBeInTheDocument()
+  })
+
+  it('leaves the list unheaded when nothing is equipped', async () => {
+    renderInventory({ items: [rope, potion] })
+    await screen.findByText('Rope')
+    expect(screen.queryByRole('heading', { name: /Equipped|In the pack/ })).toBeNull()
+  })
+
+  it('shows a reader what is equipped and attuned, and how many', async () => {
+    renderInventory({ owner: false, items: [rope, potion, { ...sword, attuned: true }] })
+    await screen.findByText('Rope')
+    expect(within(row('Longsword')).getByText('Equipped')).toBeInTheDocument()
+    expect(within(row('Longsword')).getByText('Attuned')).toBeInTheDocument()
+    expect(within(row('Healing potion')).getByText('Quantity 4')).toBeInTheDocument()
+  })
+
   it('summarizes the count, carried weight against capacity, and attunement', async () => {
     renderInventory({ items: [rope, potion] })
+    await screen.findByText('Rope')
     // 10 + 4 × 0.5 = 12 lb
-    expect(await screen.findByText('Carrying 12 lb of 150 lb')).toBeInTheDocument()
-    expect(screen.getByText('2 items')).toBeInTheDocument()
-    expect(screen.getByText('Attuned 0 of 3')).toBeInTheDocument()
+    expect(stat('Load')).toHaveTextContent('12 lb of 150 lb')
+    expect(stat('Load')).not.toHaveTextContent('Over capacity')
+    expect(stat('Items')).toHaveTextContent('2')
+    expect(stat('Attuned')).toHaveTextContent('0 of 3')
   })
 
   it('flags weight over the capacity', async () => {
     renderInventory({ items: [item({ id: 'a', name: 'Anvil', weight: 200 })] })
-    expect(await screen.findByText('Carrying 200 lb of 150 lb (over capacity)')).toBeInTheDocument()
+    await screen.findByText('Anvil')
+    expect(stat('Load')).toHaveTextContent('200 lb of 150 lb')
+    expect(stat('Load')).toHaveTextContent('Over capacity')
+    expect(stat('Load')).toHaveAttribute('data-over')
   })
 
   it('warns, without blocking, above three attuned items', async () => {
@@ -149,7 +181,7 @@ describe('CharacterInventory list', () => {
     )
     renderInventory({ items: attuned })
     expect(await screen.findByText('More than 3 attuned items')).toBeInTheDocument()
-    expect(screen.getByText('Attuned 4 of 3')).toBeInTheDocument()
+    expect(stat('Attuned')).toHaveTextContent('4 of 3')
   })
 
   it('shows no warning at three', async () => {
@@ -233,24 +265,28 @@ describe('CharacterInventory owner controls', () => {
     expect(screen.getByRole('button', { name: 'Add one Gold ore' })).toBeDisabled()
   })
 
-  it('equips, unequips, attunes, and ends attunement', async () => {
+  it('equips, unequips, and attunes with toggle buttons', async () => {
     const { actions, user } = renderInventory()
     await screen.findByText('Rope')
+    expect(screen.getByRole('button', { name: 'Equip Rope' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
     await user.click(screen.getByRole('button', { name: 'Equip Rope' }))
     expect(actions.changeItemFlag).toHaveBeenLastCalledWith(characterId, 'rope', 'equipped', true)
-    await user.click(screen.getByRole('button', { name: 'Unequip Longsword' }))
+    const longsword = screen.getByRole('button', { name: 'Equip Longsword' })
+    expect(longsword).toHaveAttribute('aria-pressed', 'true')
+    await user.click(longsword)
     expect(actions.changeItemFlag).toHaveBeenLastCalledWith(characterId, 'sword', 'equipped', false)
     await user.click(screen.getByRole('button', { name: 'Attune Rope' }))
     expect(actions.changeItemFlag).toHaveBeenLastCalledWith(characterId, 'rope', 'attuned', true)
-    expect(screen.getByRole('button', { name: 'Unequip Longsword' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
   })
 
   it('ends attunement for an attuned item', async () => {
     const { actions, user } = renderInventory({ items: [{ ...rope, attuned: true }] })
-    await user.click(await screen.findByRole('button', { name: 'End attunement to Rope' }))
+    const attune = await screen.findByRole('button', { name: 'Attune Rope' })
+    expect(attune).toHaveAttribute('aria-pressed', 'true')
+    await user.click(attune)
     expect(actions.changeItemFlag).toHaveBeenCalledWith(characterId, 'rope', 'attuned', false)
   })
 
@@ -282,6 +318,32 @@ describe('CharacterInventory owner controls', () => {
     await screen.findByText('Healing potion')
     expect(screen.getByRole('button', { name: 'Use one Healing potion' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Edit Healing potion' })).toBeDisabled()
+  })
+})
+
+describe('CharacterInventory search', () => {
+  const many = ['Rope', 'Torch', 'Bedroll', 'Tinderbox', 'Waterskin', 'Rations'].map((name) =>
+    item({ id: name.toLowerCase(), name }),
+  )
+
+  it('offers no search for a short list', async () => {
+    renderInventory()
+    await screen.findByText('Rope')
+    expect(screen.queryByRole('searchbox', { name: 'Find an item' })).toBeNull()
+  })
+
+  it('narrows a long list by name, and says when nothing matches', async () => {
+    const { user } = renderInventory({ items: many })
+    const search = await screen.findByRole('searchbox', { name: 'Find an item' })
+    await user.type(search, 'to')
+    expect(screen.getByText('Torch')).toBeInTheDocument()
+    expect(screen.queryByText('Rope')).not.toBeInTheDocument()
+    expect(stat('Items')).toHaveTextContent('6')
+    await user.clear(search)
+    await user.type(search, 'anvil')
+    expect(screen.getByRole('status')).toHaveTextContent('No items match “anvil”.')
+    await user.clear(search)
+    expect(screen.getByText('Rope')).toBeInTheDocument()
   })
 })
 

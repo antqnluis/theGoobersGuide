@@ -591,70 +591,34 @@ describe('CharacterSheet export and history', () => {
   })
 })
 
-describe('CharacterSheet folding sections', () => {
-  it('folds the inventory and the notes away and back, keeping their headings', async () => {
+describe('CharacterSheet section tabs', () => {
+  it('shows the inventory and the notes on their own tabs, with no fold', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     vi.mocked(listCharacterItems).mockResolvedValue([item({ name: 'Rope' })])
     const { user } = renderSheet({ readOnly: true })
     await user.click(await screen.findByRole('button', { name: 'Inventory' }))
-    const inventory = screen.getByRole('button', { name: 'Collapse inventory' })
-    expect(inventory).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByText('Rope')).toBeVisible()
-
-    await user.click(inventory)
-    expect(screen.getByRole('button', { name: 'Expand inventory' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
-    expect(screen.getByText('Rope')).not.toBeVisible()
     expect(screen.getByRole('heading', { name: 'Inventory' })).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Notes' }))
     expect(screen.getByText('Rage')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Collapse features and notes' }))
-    expect(screen.getByText('Rage')).not.toBeVisible()
     expect(screen.getByRole('heading', { name: 'Features and notes' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^(Collapse|Expand) / })).toBeNull()
   })
 
-  it('ties each button to the body it folds', async () => {
-    vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
-    const { user } = renderSheet({ readOnly: true })
-    await user.click(await screen.findByRole('button', { name: 'Notes' }))
-    const button = screen.getByRole('button', { name: 'Collapse features and notes' })
-    const body = document.getElementById(button.getAttribute('aria-controls')!)!
-    expect(body).toContainElement(screen.getByText('Rage'))
-    await user.click(button)
-    expect(body).toHaveAttribute('hidden')
-  })
-
-  it('keeps unsaved edits in a folded section, still unsaved and still blocking export', async () => {
+  it('keeps unsaved notes across tabs, still unsaved and still blocking export', async () => {
     vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
     const { user } = renderSheet()
     await user.click(await screen.findByRole('button', { name: 'Notes' }))
-    const notes = screen.getByLabelText('Notes and backstory')
-    await user.type(notes, ' more')
-    await user.click(screen.getByRole('button', { name: 'Collapse features and notes' }))
-    expect(notes).not.toBeVisible()
+    await user.type(screen.getByLabelText('Notes and backstory'), ' more')
+    await user.click(screen.getByRole('button', { name: 'Stats' }))
+    expect(screen.getByLabelText('Notes and backstory')).not.toBeVisible()
     expect(screen.getByText('Unsaved sheet changes')).toBeInTheDocument()
     await openTools(user, true)
     expect(screen.getByRole('button', { name: 'Export Markdown' })).toBeDisabled()
-    // The Notes tab brings the sheet back and opens the folded section.
     await user.click(screen.getByRole('button', { name: 'Notes' }))
-    expect((screen.getByLabelText('Notes and backstory') as HTMLTextAreaElement).value).toContain(
-      ' more',
-    )
-  })
-
-  it('opens a folded section when its tab is chosen', async () => {
-    vi.mocked(getCharacterSheet).mockResolvedValue(fullSheet())
-    vi.mocked(listCharacterItems).mockResolvedValue([item({ name: 'Rope' })])
-    const { user } = renderSheet()
-    await user.click(await screen.findByRole('button', { name: 'Inventory' }))
-    await user.click(screen.getByRole('button', { name: 'Collapse inventory' }))
-    expect(screen.queryByText('Rope')).not.toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Stats' }))
-    await user.click(screen.getByRole('button', { name: 'Inventory' }))
-    expect(screen.getByRole('button', { name: 'Collapse inventory' })).toBeInTheDocument()
-    expect(screen.getByText('Rope')).toBeVisible()
+    const notes = screen.getByLabelText('Notes and backstory') as HTMLTextAreaElement
+    expect(notes).toBeVisible()
+    expect(notes.value).toContain(' more')
   })
 })

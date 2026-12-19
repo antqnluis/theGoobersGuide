@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { characterItemsOptions } from './characterQueries'
 import type { CharacterItem, CharacterItemValues } from './characterTypes'
 import {
   attunedCount,
+  attunementLimit,
   attunementWarning,
   carriedWeight,
   formatWeight,
@@ -29,7 +30,14 @@ export type InventoryActions = Pick<
 
 type Editing = { type: 'add' } | { type: 'edit'; id: string }
 
-/** A character's items. Owners add, edit, equip, count, and remove; everyone else only reads. */
+/** From this many items, a search field helps find one. */
+const searchFrom = 6
+
+/**
+ * A character's items, as a pack ledger: what is carried at a glance (count, load, attunement),
+ * then the equipped items and the rest of the pack. Owners add, edit, equip, count, and remove;
+ * everyone else only reads.
+ */
 export function CharacterInventory({
   actions,
   capacity,
@@ -53,6 +61,8 @@ export function CharacterInventory({
   const query = useQuery(characterItemsOptions(characterId, userId))
   const [editing, setEditing] = useState<Editing | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
+  const [filter, setFilter] = useState('')
+  const listId = useId()
   const addRef = useRef<HTMLButtonElement>(null)
   // Bumped when focus should return to "Add item" once it is back on screen.
   const [refocusAdd, setRefocusAdd] = useState(0)
@@ -85,9 +95,20 @@ export function CharacterInventory({
   const items = sortItems(query.data)
   const owner = Boolean(actions)
   const weight = carriedWeight(items)
+  const over = weight > capacity
+  const attuned = attunedCount(items)
   const warning = attunementWarning(items)
   const pendingHere = actions?.pendingCharacterId === characterId
   const addPending = pendingHere && actions?.pendingAction === 'item-add'
+
+  const search = filter.trim().toLocaleLowerCase()
+  const shown = search
+    ? items.filter((item) => item.name.toLocaleLowerCase().includes(search))
+    : items
+  const equipped = shown.filter((item) => item.equipped)
+  const pack = shown.filter((item) => !item.equipped)
+  // Name the two groups only when there are two to tell apart.
+  const grouped = equipped.length > 0 && pack.length > 0
 
   async function add(values: CharacterItemValues) {
     if (!actions) return false
@@ -100,81 +121,154 @@ export function CharacterInventory({
     return ok
   }
 
+  const rowFor = (item: CharacterItem) => (
+    <InventoryRow
+      actions={actions}
+      characterId={characterId}
+      characterName={characterName}
+      editing={editing?.type === 'edit' && editing.id === item.id}
+      item={item}
+      key={item.id}
+      onEdit={(open) => {
+        setRemoving(null)
+        setEditing(open ? { type: 'edit', id: item.id } : null)
+      }}
+      onFormDirtyChange={onFormDirtyChange}
+      onNotice={onNotice}
+      onRemoving={(open) => setRemoving(open ? item.id : null)}
+      removing={removing === item.id}
+      addFocus={() => setRefocusAdd((count) => count + 1)}
+    />
+  )
+
+  const group = (key: string, title: string, entries: CharacterItem[]) =>
+    entries.length > 0 && (
+      <div className="inventory-group" key={key}>
+        {grouped && (
+          <h4 className="inventory-group__title" id={`${listId}-${key}`}>
+            {title}
+            <span className="inventory-group__count">{entries.length}</span>
+          </h4>
+        )}
+        <ul aria-labelledby={grouped ? `${listId}-${key}` : undefined} className="inventory-list">
+          {entries.map(rowFor)}
+        </ul>
+      </div>
+    )
+
   return (
     <div className="inventory">
-      <p className="inventory__summary">
-        <span>
-          {items.length} {items.length === 1 ? 'item' : 'items'}
-        </span>
-        <span data-over={weight > capacity || undefined}>
-          Carrying {formatWeight(weight)} of {formatWeight(capacity)}
-          {weight > capacity ? ' (over capacity)' : ''}
-        </span>
-        <span>Attuned {attunedCount(items)} of 3</span>
-      </p>
+      <dl className="inventory-stats">
+        <div className="inventory-stat">
+          <dt>Items</dt>
+          <dd>
+            <strong className="inventory-stat__value">{items.length}</strong>
+          </dd>
+        </div>
+        <div className="inventory-stat inventory-stat--load" data-over={over || undefined}>
+          <dt>Load</dt>
+          <dd>
+            <strong className="inventory-stat__value">{formatWeight(weight)}</strong>{' '}
+            <span className="inventory-stat__of">of {formatWeight(capacity)}</span>
+            <span aria-hidden="true" className="inventory-meter">
+              <span
+                className="inventory-meter__fill"
+                style={{ width: `${capacity > 0 ? Math.min(100, (weight / capacity) * 100) : 0}%` }}
+              />
+            </span>
+            {over && <span className="inventory-stat__note">Over capacity</span>}
+          </dd>
+        </div>
+        <div
+          className="inventory-stat inventory-stat--attuned"
+          data-over={attuned > attunementLimit || undefined}
+        >
+          <dt>Attuned</dt>
+          <dd>
+            <strong className="inventory-stat__value">
+              {attuned} of {attunementLimit}
+            </strong>
+            <span aria-hidden="true" className="inventory-slots">
+              {Array.from({ length: Math.max(attunementLimit, attuned) }, (_, index) => (
+                <span
+                  className="inventory-slots__slot"
+                  data-filled={index < attuned || undefined}
+                  data-extra={index >= attunementLimit || undefined}
+                  key={index}
+                >
+                  <PixelIcon name="gem" scale={2} />
+                </span>
+              ))}
+            </span>
+          </dd>
+        </div>
+      </dl>
       {warning && (
         <p className="inventory__warning" role="status">
           {warning}
         </p>
       )}
 
-      {owner && editing?.type === 'add' ? (
-        <ItemForm
-          characterId={characterId}
-          isPending={addPending}
-          mode="add"
-          onCancel={() => {
-            setEditing(null)
-            setRefocusAdd((count) => count + 1)
-          }}
-          onDirtyChange={onFormDirtyChange}
-          onSubmit={add}
-        />
-      ) : (
-        owner && (
-          <button
-            className="journal-button journal-button--secondary inventory__add"
-            onClick={() => {
-              setRemoving(null)
-              setEditing({ type: 'add' })
+      {(items.length >= searchFrom || owner) && (
+        <div className="inventory__toolbar">
+          {items.length >= searchFrom && (
+            <div className="inventory__search">
+              <label className="visually-hidden" htmlFor={`${listId}-search`}>
+                Find an item
+              </label>
+              <input
+                className="journal-input"
+                id={`${listId}-search`}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="Find an item…"
+                type="search"
+                value={filter}
+              />
+            </div>
+          )}
+          {owner && editing?.type !== 'add' && (
+            <button
+              className="journal-button inventory__add"
+              onClick={() => {
+                setRemoving(null)
+                setEditing({ type: 'add' })
+              }}
+              ref={addRef}
+              type="button"
+            >
+              Add item
+            </button>
+          )}
+        </div>
+      )}
+
+      {owner && editing?.type === 'add' && (
+        <div className="inventory__adding">
+          <ItemForm
+            characterId={characterId}
+            isPending={addPending}
+            mode="add"
+            onCancel={() => {
+              setEditing(null)
+              setRefocusAdd((count) => count + 1)
             }}
-            ref={addRef}
-            type="button"
-          >
-            Add item
-          </button>
-        )
+            onDirtyChange={onFormDirtyChange}
+            onSubmit={add}
+          />
+        </div>
       )}
 
       {items.length === 0 ? (
         <p className="sheet-empty">No items yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="sheet-empty" role="status">
+          No items match &ldquo;{filter.trim()}&rdquo;.
+        </p>
       ) : (
-        <ul
-          className="inventory-list sheet-resizable"
-          // A long list starts at a set height (and scrolls) so its drag handle is within reach.
-          style={items.length > 8 ? { height: '36rem' } : undefined}
-          tabIndex={0}
-        >
-          {items.map((item) => (
-            <InventoryRow
-              actions={actions}
-              characterId={characterId}
-              characterName={characterName}
-              editing={editing?.type === 'edit' && editing.id === item.id}
-              item={item}
-              key={item.id}
-              onEdit={(open) => {
-                setRemoving(null)
-                setEditing(open ? { type: 'edit', id: item.id } : null)
-              }}
-              onFormDirtyChange={onFormDirtyChange}
-              onNotice={onNotice}
-              onRemoving={(open) => setRemoving(open ? item.id : null)}
-              removing={removing === item.id}
-              addFocus={() => setRefocusAdd((count) => count + 1)}
-            />
-          ))}
-        </ul>
+        <>
+          {group('equipped', 'Equipped', equipped)}
+          {group('pack', 'In the pack', pack)}
+        </>
       )}
     </div>
   )
@@ -250,59 +344,66 @@ function InventoryRow({
     )
   }
 
+  const total = item.weight !== null && item.quantity > 1 ? item.weight * item.quantity : null
+
   return (
     <li
       className="inventory-item"
       data-equipped={item.equipped || undefined}
       data-rarity={isNotable(item.rarity) ? item.rarity : undefined}
     >
-      <div className="inventory-item__head">
-        <strong className="inventory-item__name">{item.name}</strong>
-        <ul className="journal-chips inventory-item__badges">
-          {isNotable(item.rarity) && (
-            <li className="journal-chip journal-chip--rarity" data-rarity={item.rarity}>
-              <PixelIcon name="gem" scale={1} />
-              {rarityLabels[item.rarity]}
-            </li>
-          )}
-          {item.equipped && <li className="journal-chip journal-chip--active">Equipped</li>}
-          {item.attuned && <li className="journal-chip journal-chip--party">Attuned</li>}
-          {actions && item.crafting_item_id && (
-            <li className="journal-chip" title="Counts toward the Maker’s Visions">
-              Catalogue
-            </li>
-          )}
-        </ul>
-      </div>
-      <p className="inventory-item__meta">
-        <span>Quantity {item.quantity.toLocaleString('en-US')}</span>
-        {item.weight !== null && <span>{formatWeight(item.weight)} each</span>}
-      </p>
-      {item.description && (
-        <details className="inventory-item__details">
-          <summary>Description</summary>
-          <p className="sheet-text">
-            <DiceText context={item.name} rollable={Boolean(actions)} text={item.description} />
+      <div className="inventory-item__main">
+        <div className="inventory-item__head">
+          <strong className="inventory-item__name">{item.name}</strong>
+          <ul className="journal-chips inventory-item__badges">
+            {isNotable(item.rarity) && (
+              <li className="journal-chip journal-chip--rarity" data-rarity={item.rarity}>
+                <PixelIcon name="gem" scale={1} />
+                {rarityLabels[item.rarity]}
+              </li>
+            )}
+            {/* The owner's toggles show these; a reader sees them as words. */}
+            {!actions && item.equipped && (
+              <li className="journal-chip journal-chip--active">Equipped</li>
+            )}
+            {!actions && item.attuned && (
+              <li className="journal-chip journal-chip--party">Attuned</li>
+            )}
+            {actions && item.crafting_item_id && (
+              <li className="journal-chip" title="Counts toward the Maker’s Visions">
+                Catalogue
+              </li>
+            )}
+          </ul>
+        </div>
+        {(!actions || item.weight !== null) && (
+          <p className="inventory-item__meta">
+            {!actions && <span>Quantity {item.quantity.toLocaleString('en-US')}</span>}
+            {item.weight !== null && <span>{formatWeight(item.weight)} each</span>}
+            {total !== null && <span>{formatWeight(total)} in all</span>}
           </p>
-        </details>
-      )}
+        )}
+      </div>
 
       {actions && !removing && (
         <div className="inventory-item__controls">
           <div className="inventory-item__count" role="group" aria-label={`${item.name} quantity`}>
             <button
               aria-label={`Use one ${item.name}`}
-              className="journal-button journal-button--secondary inventory-item__step"
+              className="inventory-item__step"
               disabled={quantityLocked || item.quantity <= 0}
               onClick={() => void actions.changeItemQuantity(characterId, item.id, -1)}
               type="button"
             >
               −
             </button>
-            <output aria-live="polite">{item.quantity}</output>
+            <output aria-live="polite">
+              <span className="visually-hidden">Quantity </span>
+              {item.quantity.toLocaleString('en-US')}
+            </output>
             <button
               aria-label={`Add one ${item.name}`}
-              className="journal-button journal-button--secondary inventory-item__step"
+              className="inventory-item__step"
               disabled={quantityLocked || item.quantity >= 9999}
               onClick={() => void actions.changeItemQuantity(characterId, item.id, 1)}
               type="button"
@@ -311,48 +412,65 @@ function InventoryRow({
             </button>
           </div>
           <button
+            aria-label={`Equip ${item.name}`}
             aria-pressed={item.equipped}
-            className="journal-button journal-button--secondary"
+            className="inventory-toggle"
             disabled={locked}
             onClick={() =>
               void actions.changeItemFlag(characterId, item.id, 'equipped', !item.equipped)
             }
             type="button"
           >
-            {item.equipped ? `Unequip ${item.name}` : `Equip ${item.name}`}
+            <PixelIcon name={item.equipped ? 'check' : 'sword'} scale={2} />
+            Equip
           </button>
           <button
+            aria-label={`Attune ${item.name}`}
             aria-pressed={item.attuned}
-            className="journal-button journal-button--secondary"
+            className="inventory-toggle"
             disabled={locked}
             onClick={() =>
               void actions.changeItemFlag(characterId, item.id, 'attuned', !item.attuned)
             }
             type="button"
           >
-            {item.attuned ? `End attunement to ${item.name}` : `Attune ${item.name}`}
+            <PixelIcon name={item.attuned ? 'check' : 'gem'} scale={2} />
+            Attune
           </button>
-          <button
-            aria-label={`Edit ${item.name}`}
-            className="journal-button journal-button--ghost"
-            disabled={locked}
-            onClick={() => onEdit(true)}
-            ref={editRef}
-            type="button"
-          >
-            Edit
-          </button>
-          <button
-            aria-label={`Remove ${item.name}`}
-            className="journal-button journal-button--danger"
-            disabled={locked}
-            onClick={() => onRemoving(true)}
-            ref={removeRef}
-            type="button"
-          >
-            Remove
-          </button>
+          <span className="inventory-item__tools">
+            <button
+              aria-label={`Edit ${item.name}`}
+              className="inventory-icon-button"
+              disabled={locked}
+              onClick={() => onEdit(true)}
+              ref={editRef}
+              title="Edit"
+              type="button"
+            >
+              <PixelIcon name="quill" scale={2} />
+            </button>
+            <button
+              aria-label={`Remove ${item.name}`}
+              className="inventory-icon-button inventory-icon-button--danger"
+              disabled={locked}
+              onClick={() => onRemoving(true)}
+              ref={removeRef}
+              title="Remove"
+              type="button"
+            >
+              <PixelIcon name="cross" scale={2} />
+            </button>
+          </span>
         </div>
+      )}
+
+      {item.description && (
+        <details className="inventory-item__details">
+          <summary>Description</summary>
+          <p className="sheet-text">
+            <DiceText context={item.name} rollable={Boolean(actions)} text={item.description} />
+          </p>
+        </details>
       )}
 
       {actions && removing && (

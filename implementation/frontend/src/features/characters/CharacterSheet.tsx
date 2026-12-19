@@ -222,8 +222,6 @@ function SheetContent({
     actions.pendingCharacterId === character.id &&
     !inventoryActions.includes(actions.pendingAction)
   const [itemFormDirty, setItemFormDirty] = useState(false)
-  // Inventory and notes can fold away; their content stays mounted so edits are never lost.
-  const [open, setOpen] = useState({ inventory: true, notes: true })
   // The sheet's pages, or the import and export tools. Every page stays mounted, so edits on
   // one survive a look at another.
   const [view, setView] = useState<SheetTab | 'tools'>('stats')
@@ -297,11 +295,6 @@ function SheetContent({
     setBodyErrors([])
     setVitalsDraft(toDraft(sheet))
     setVitalsErrors([])
-  }
-
-  function openTab(tab: SheetTab) {
-    if (tab === 'inventory' || tab === 'notes') setOpen((current) => ({ ...current, [tab]: true }))
-    setView(tab)
   }
 
   // Magic users have spells; the edit view always offers the field so anyone can add some.
@@ -420,7 +413,7 @@ function SheetContent({
                 <button
                   aria-pressed={opensPage ? undefined : view === key}
                   className="sheet-nav__tab"
-                  onClick={() => (opensPage ? onOpenSpells?.() : openTab(key))}
+                  onClick={() => (opensPage ? onOpenSpells?.() : setView(key))}
                   type="button"
                 >
                   <PixelIcon name={icon} />
@@ -709,20 +702,15 @@ function SheetContent({
               hidden={view !== 'notes'}
               id={`sheet-section-notes-${character.id}`}
             >
-              <SectionHead
-                bodyId={`sheet-notes-body-${character.id}`}
-                icon="quill"
+              <h3
+                className="journal-section-title"
                 id={`sheet-notes-title-${character.id}`}
-                name="features and notes"
-                onToggle={() => setOpen((current) => ({ ...current, notes: !current.notes }))}
-                open={open.notes}
-                title="Features and notes"
-              />
-              <div
-                className="sheet-section__body"
-                hidden={!open.notes}
-                id={`sheet-notes-body-${character.id}`}
+                tabIndex={-1}
               >
+                <PixelIcon name="quill" />
+                Features and notes
+              </h3>
+              <div className="sheet-section__body">
                 {(
                   [
                     ['features', 'Features and traits'],
@@ -1078,32 +1066,23 @@ function SheetContent({
               hidden={view !== 'inventory'}
               id={`sheet-section-inventory-${character.id}`}
             >
-              <SectionHead
-                bodyId={`sheet-inventory-body-${character.id}`}
-                icon="pack"
+              <h3
+                className="journal-section-title"
                 id={`sheet-inventory-${character.id}`}
-                name="inventory"
-                onToggle={() =>
-                  setOpen((current) => ({ ...current, inventory: !current.inventory }))
-                }
-                open={open.inventory}
-                title="Inventory"
-              />
-              <div
-                className="sheet-section__body"
-                hidden={!open.inventory}
-                id={`sheet-inventory-body-${character.id}`}
+                tabIndex={-1}
               >
-                <CharacterInventory
-                  actions={owned ? actions : undefined}
-                  capacity={carryingCapacity(body)}
-                  characterId={character.id}
-                  characterName={character.name}
-                  onFormDirtyChange={setItemFormDirty}
-                  onNotice={onNotice}
-                  userId={userId}
-                />
-              </div>
+                <PixelIcon name="pack" />
+                Inventory
+              </h3>
+              <CharacterInventory
+                actions={owned ? actions : undefined}
+                capacity={carryingCapacity(body)}
+                characterId={character.id}
+                characterName={character.name}
+                onFormDirtyChange={setItemFormDirty}
+                onNotice={onNotice}
+                userId={userId}
+              />
             </section>
           </div>
         </div>
@@ -1146,44 +1125,6 @@ function SheetContent({
       </div>
       {hasBar && dock && createPortal(saveBar, dock)}
     </>
-  )
-}
-
-/** A section heading with a button that folds the section's body away. */
-function SectionHead({
-  bodyId,
-  icon,
-  id,
-  name,
-  onToggle,
-  open,
-  title,
-}: {
-  bodyId: string
-  icon: PixelIconName
-  id: string
-  name: string
-  onToggle: () => void
-  open: boolean
-  title: string
-}) {
-  return (
-    <div className="sheet-section__head">
-      <h3 className="journal-section-title" id={id} tabIndex={-1}>
-        <PixelIcon name={icon} />
-        {title}
-      </h3>
-      <button
-        aria-controls={bodyId}
-        aria-expanded={open}
-        className="journal-button journal-button--ghost sheet-collapse"
-        onClick={onToggle}
-        type="button"
-      >
-        {open ? 'Collapse ' : 'Expand '}
-        <span className="sheet-collapse__name">{name}</span>
-      </button>
-    </div>
   )
 }
 
