@@ -44,6 +44,7 @@ import {
 import { carryingCapacity } from './inventoryRules'
 import { PixelIcon, type PixelIconName } from './PixelIcon'
 import { SpellBookView } from './SpellBookView'
+import { togglePrepared } from './spellEntries'
 import { SpellEntriesEditor } from './SpellEntriesEditor'
 import { SpellList } from './SpellList'
 import { levelName } from './spellSlots'
@@ -51,7 +52,7 @@ import { inventoryActions, type useCharacterActions } from './useCharacterAction
 
 export type SheetActions = Pick<
   ReturnType<typeof useCharacterActions>,
-  'saveVitals' | 'saveSlotsUsed' | 'saveSheet' | 'pendingAction' | 'pendingCharacterId'
+  'saveVitals' | 'saveSlots' | 'saveSheet' | 'pendingAction' | 'pendingCharacterId'
 > &
   CoinActions &
   InventoryActions
@@ -282,6 +283,13 @@ function SheetContent({
     if (await actions.saveSheet(character.id, body, sheet.updated_at)) {
       onNotice?.('Character sheet saved.')
     }
+  }
+
+  /** Marks a spell prepared or not from the display view, saving the body straight away. */
+  async function togglePreparedSpell(spellId: string) {
+    if (!actions) return
+    const next = togglePrepared(sheet.sheet, spellId)
+    if (await actions.saveSheet(character.id, next, sheet.updated_at)) setBody(next)
   }
 
   function discard() {
@@ -903,10 +911,16 @@ function SheetContent({
                   characterId={canRoll ? character.id : null}
                   disabled={busy}
                   onChangeSlots={
-                    canSpend ? (next) => void actions?.saveSlotsUsed(character.id, next) : undefined
+                    canSpend && actions
+                      ? (used, casts) => actions.saveSlots(character.id, used, casts)
+                      : undefined
                   }
+                  onTogglePrepared={
+                    canSpend ? (spell) => void togglePreparedSpell(spell.id) : undefined
+                  }
+                  onNotice={onNotice}
                   rollable={canRoll}
-                  used={sheet.spell_slots_used}
+                  slots={{ used: sheet.spell_slots_used, casts: sheet.spell_slot_casts }}
                 />
               ) : (
                 <div className="journal-field">

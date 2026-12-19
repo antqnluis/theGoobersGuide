@@ -502,6 +502,7 @@ const spellKeys = new Set([
   'level',
   'concentration',
   'ritual',
+  'prepared',
   ...spellTextFields.map(([field]) => field),
 ])
 
@@ -549,7 +550,7 @@ function readSpellEntries(reader: Reader, raw: unknown): CharacterSpell[] {
         spell[field] = value
       }
     }
-    for (const flag of ['concentration', 'ritual'] as const) {
+    for (const flag of ['concentration', 'ritual', 'prepared'] as const) {
       if (entry[flag] === undefined) continue
       if (typeof entry[flag] !== 'boolean') {
         reader.issue(`${base}.${flag}`, `${capitalize(flag)} must be true or false.`)

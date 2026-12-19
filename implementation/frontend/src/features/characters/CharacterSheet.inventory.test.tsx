@@ -28,7 +28,7 @@ beforeEach(() => {
 function actions(overrides: Partial<SheetActions> = {}): SheetActions {
   return {
     saveVitals: vi.fn().mockResolvedValue(true),
-    saveSlotsUsed: vi.fn().mockResolvedValue(true),
+    saveSlots: vi.fn().mockResolvedValue(true),
     saveSheet: vi.fn().mockResolvedValue(true),
     adjustCurrency: vi.fn().mockResolvedValue(true),
     addItem: vi.fn().mockResolvedValue(true),
@@ -238,10 +238,12 @@ describe('Spell slots on the sheet', () => {
     const { sheetActions, user } = renderSheet({ readOnly: true, quickHp: true })
     await user.click(await screen.findByRole('button', { name: 'Spells' }))
     expect(screen.getByText('2 of 3 left')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Spend a 1st level slot' }))
-    expect(sheetActions.saveSlotsUsed).toHaveBeenCalledWith(character().id, { '1': 2 })
-    await user.click(screen.getByRole('button', { name: 'Long rest: restore all slots' }))
-    expect(sheetActions.saveSlotsUsed).toHaveBeenLastCalledWith(character().id, {})
+    await user.click(
+      screen.getByRole('button', { name: 'Spend a 1st level slot without naming a spell' }),
+    )
+    expect(sheetActions.saveSlots).toHaveBeenCalledWith(character().id, { '1': 2 }, {})
+    await user.click(screen.getByRole('button', { name: 'Restore a 1st level slot' }))
+    expect(sheetActions.saveSlots).toHaveBeenLastCalledWith(character().id, {}, {})
   })
 
   it('only shows slots on someone else’s sheet', async () => {

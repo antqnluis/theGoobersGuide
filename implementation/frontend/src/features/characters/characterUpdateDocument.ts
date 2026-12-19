@@ -270,8 +270,11 @@ export type ResolvedUpdate = {
 type AttackField = 'name' | 'bonus' | 'damage' | 'notes'
 type TextField = 'features' | 'spells' | 'notes' | 'alignment' | 'experience'
 type ItemField = 'name' | 'quantity' | 'weight' | 'description' | 'equipped' | 'attuned'
-type SpellTextField = Exclude<keyof CharacterSpell, 'id' | 'level' | 'concentration' | 'ritual'>
-type SpellField = SpellTextField | 'level' | 'concentration' | 'ritual'
+type SpellTextField = Exclude<
+  keyof CharacterSpell,
+  'id' | 'level' | 'concentration' | 'ritual' | 'prepared'
+>
+type SpellField = SpellTextField | 'level' | 'concentration' | 'ritual' | 'prepared'
 
 const attackFields: readonly AttackField[] = ['name', 'bonus', 'damage', 'notes']
 const textFields: readonly TextField[] = ['features', 'spells', 'notes', 'alignment', 'experience']
@@ -345,6 +348,7 @@ const spellLabels: Record<SpellField, string> = {
   description: 'Description',
   concentration: 'Concentration',
   ritual: 'Ritual',
+  prepared: 'Prepared',
 }
 const spellFields = Object.keys(spellLabels) as SpellField[]
 const coinLabels: Record<Denomination, string> = { cp: 'Copper', sp: 'Silver', gp: 'Gold' }
@@ -728,6 +732,7 @@ export function resolveUpdate(
         description: '',
         concentration: false,
         ritual: false,
+        prepared: false,
       }
       const errors: string[] = []
       if (op.entry.name === undefined) errors.push('Every spell needs a name.')
@@ -978,7 +983,7 @@ function spellValueError(field: SpellField, value: unknown): string | null {
       ? null
       : 'A spell’s level is a whole number from 0 (cantrip) to 9.'
   }
-  if (field === 'concentration' || field === 'ritual') {
+  if (field === 'concentration' || field === 'ritual' || field === 'prepared') {
     return typeof value === 'boolean' ? null : `${spellLabels[field]} must be true or false.`
   }
   if (typeof value !== 'string') return `Spell ${spellLabels[field].toLowerCase()} must be text.`

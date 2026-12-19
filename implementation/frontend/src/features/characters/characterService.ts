@@ -9,20 +9,27 @@ import type {
   CharacterSummary,
   CharacterVitals,
   SheetVisibility,
+  SpellSlotCasts,
   SpellSlots,
 } from './characterTypes'
-import { normalizeSheet, portraitExtension, readSpellSlots } from './characterValidation'
+import {
+  normalizeSheet,
+  portraitExtension,
+  readSpellSlotCasts,
+  readSpellSlots,
+} from './characterValidation'
 
 type Functions = Database['public']['Functions']
 
 const summaryFields =
   'id,campaign_id,owner_id,name,species,class_name,subclass,background,level,status,in_party,sheet_visibility,portrait_path,status_changed_at,created_at,updated_at'
 const sheetFields =
-  'character_id,max_hp,current_hp,temp_hp,armor_class,speed,cp,sp,gp,sheet,spell_slots_used,updated_at'
+  'character_id,max_hp,current_hp,temp_hp,armor_class,speed,cp,sp,gp,sheet,spell_slots_used,spell_slot_casts,updated_at'
 
-type SheetRow = Omit<CharacterSheet, 'sheet' | 'spell_slots_used'> & {
+type SheetRow = Omit<CharacterSheet, 'sheet' | 'spell_slots_used' | 'spell_slot_casts'> & {
   sheet: unknown
   spell_slots_used: unknown
+  spell_slot_casts: unknown
 }
 
 function toSheet(row: SheetRow): CharacterSheet {
@@ -30,6 +37,7 @@ function toSheet(row: SheetRow): CharacterSheet {
     ...row,
     sheet: normalizeSheet(row.sheet),
     spell_slots_used: readSpellSlots(row.spell_slots_used),
+    spell_slot_casts: readSpellSlotCasts(row.spell_slot_casts),
   }
 }
 
@@ -145,14 +153,18 @@ export async function updateCharacterVitals(
   return toSheet(data as SheetRow)
 }
 
-/** Records the slots spent (last write wins; only the owner writes). */
-export async function updateSpellSlotsUsed(
+/**
+ * Records the slots spent and the spells cast into them, together (last write wins; only the
+ * owner writes). The database trims the names to the slots spent.
+ */
+export async function updateSpellSlots(
   characterId: string,
   used: SpellSlots,
+  casts: SpellSlotCasts,
 ): Promise<CharacterSheet> {
   const { data, error } = await supabase
     .from('character_sheets')
-    .update({ spell_slots_used: used })
+    .update({ spell_slots_used: used, spell_slot_casts: casts })
     .eq('character_id', characterId)
     .select(sheetFields)
     .maybeSingle()

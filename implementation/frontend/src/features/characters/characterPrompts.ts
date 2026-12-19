@@ -59,6 +59,7 @@ ${intro}
   - damage: the dice the spell rolls, with the damage type, for example "8d6 fire" or "1d4 + 1 force" (${limits.spellDamage} characters at most). Healing dice go here too, for example "1d8 + 3 healing". Leave it out for a spell that rolls no dice.
   - description: a short summary of what the spell does, ${limits.spellDescription} characters at most. Line breaks are allowed.
   - concentration, ritual: true or false.
+  - prepared: true when the source marks the spell as prepared (ready to cast today), otherwise false or left out.
 - alignment: text, ${limits.alignment} characters at most, one line.
 - experience: whole number 0 to ${n(limits.experienceMax)}, or null.
 - inventory: a list of at most ${inventoryLimits.items} objects with name (text, ${inventoryLimits.name} characters at most, one line), quantity (whole number 0 to ${n(inventoryLimits.quantityMax)}; 1 if the source gives none), weight (pounds for one item, not the stack, as a number from 0 to ${n(inventoryLimits.weightMax)} with at most two decimals, or null when unknown), description (text, ${n(inventoryLimits.description)} characters at most, or null), equipped (true or false), and attuned (true or false).
@@ -190,7 +191,7 @@ Include only the sections that change, and inside them only the values that diff
 - saving_throws: "add" and "remove" list ability keys. Add only a proficiency the character gains and remove only one they lose.
 - skills: "set" maps skill keys to "proficient" or "expertise"; "remove" lists skill keys the character is no longer trained in.
 - attacks: a list of operations, at most one per attack. {"op": "update", "id", "set"} changes some of name, bonus, damage, notes. {"op": "add", "entry"} adds a new attack with no id. {"op": "remove", "id"} removes one. The character can have at most ${limits.attacks} attacks afterwards.
-- spell_list: a list of operations, at most one per spell. {"op": "update", "id", "set"} changes some of name, level, casting_time, range, components, duration, school, damage, description, concentration, ritual. {"op": "add", "entry"} adds a new spell with no id; it needs a name and level. {"op": "remove", "id"} removes a spell the character no longer has. The character can have at most ${limits.spells} spells afterwards.
+- spell_list: a list of operations, at most one per spell. {"op": "update", "id", "set"} changes some of name, level, casting_time, range, components, duration, school, damage, description, concentration, ritual, prepared. {"op": "add", "entry"} adds a new spell with no id; it needs a name and level. {"op": "remove", "id"} removes a spell the character no longer has. The character can have at most ${limits.spells} spells afterwards.
 - spell_slots: "set" maps spell levels ("1" to "9") to the new most slots at that level. 0 removes the level's slots. Leave out levels that did not change.
 - text: "set" replaces a whole field: features, spells, notes, alignment, or experience. Include the complete new text, not just the added part. A new "spells" text holds only spell notes (rule 7), never the spells or slots themselves.
 

@@ -21,7 +21,7 @@ import {
   updateCharacterDetails,
   updateCharacterSheetBody,
   updateCharacterVitals,
-  updateSpellSlotsUsed,
+  updateSpellSlots,
   uploadCharacterPortrait,
 } from './characterService'
 import {
@@ -44,6 +44,7 @@ import type {
   CharacterStatus,
   CharacterVitals,
   SheetVisibility,
+  SpellSlotCasts,
   SpellSlots,
 } from './characterTypes'
 
@@ -187,9 +188,9 @@ export function useCharacterActions(campaignId: string, userId: string) {
       queryClient.setQueryData(characterSheetKey(characterId, userId), sheet)
     })
 
-  const saveSlotsUsed = (characterId: string, used: SpellSlots) =>
+  const saveSlots = (characterId: string, used: SpellSlots, casts: SpellSlotCasts) =>
     run('slots', characterId, async () => {
-      const sheet = await updateSpellSlotsUsed(characterId, used)
+      const sheet = await updateSpellSlots(characterId, used, casts)
       queryClient.setQueryData(characterSheetKey(characterId, userId), sheet)
     })
 
@@ -338,7 +339,7 @@ export function useCharacterActions(campaignId: string, userId: string) {
     changeParty,
     changeVisibility,
     saveVitals,
-    saveSlotsUsed,
+    saveSlots,
     saveSheet,
     setPortrait,
     clearPortrait,

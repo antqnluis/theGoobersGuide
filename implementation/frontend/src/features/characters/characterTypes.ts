@@ -62,6 +62,11 @@ export const spellSlotLevels = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as 
 export type SpellSlotLevel = (typeof spellSlotLevels)[number]
 /** Whole slots by spell level; a level with none is left out. */
 export type SpellSlots = Partial<Record<SpellSlotLevel, number>>
+/**
+ * The spells cast into spent slots, by slot level, oldest first. A level never lists more names
+ * than slots spent there; spent slots past the names were used without naming a spell.
+ */
+export type SpellSlotCasts = Partial<Record<SpellSlotLevel, string[]>>
 
 /**
  * One spell on the spell list. `level` 0 is a cantrip. `damage` is dice text such as "8d6 fire",
@@ -81,6 +86,8 @@ export type CharacterSpell = {
   description: string
   concentration: boolean
   ritual: boolean
+  /** Ready to cast today; shown under the slot level of the same number. */
+  prepared: boolean
 }
 
 /** Sheet body, version 1 (plan §5.1). Derived values are never stored. */
@@ -121,6 +128,8 @@ export type CharacterSheet = CharacterVitals &
     sheet: CharacterSheetBody
     /** Slots spent since the last long rest: a column, since it changes mid-session. */
     spell_slots_used: SpellSlots
+    /** The spell names cast into those spent slots. */
+    spell_slot_casts: SpellSlotCasts
   }
 
 /** One coin change from the log: the net change and the balances after it. */

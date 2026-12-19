@@ -2732,69 +2732,377 @@
   padding: 22px clamp(16px, 3vw, 28px);
 }
 
-/* Spell slots: a row per level with pips for the slots, then what is left. */
-.slot-tracker {
+/* The spell book as one ledger: a section per level, its slots heading its spells. */
+.spell-levels {
   display: grid;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 14px;
+  container: spell-levels / inline-size;
 }
 
-.slot-tracker__levels {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.spell-level {
+  border: 1px solid var(--journal-rule);
+  border-radius: var(--journal-radius);
+  background: color-mix(in srgb, var(--journal-page) 70%, white);
 }
 
-.slot-tracker__level {
+.spell-level__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  border: 1px solid var(--journal-rule);
-  border-radius: 6px;
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--journal-page) 94%, white);
+  gap: 8px 12px;
+  padding: 10px 14px;
 }
 
-.slot-tracker__name {
+.spell-level__head h4 {
   min-width: 6.5rem;
-  font: 600 0.95rem / 1.2 var(--journal-font-display);
+  margin: 0;
+  color: var(--journal-ink);
+  font: 600 1.1rem / 1.2 var(--journal-font-display);
 }
 
-.slot-tracker__pips {
+.spell-level__mark {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--journal-page);
+  background: var(--journal-oxblood);
+  font: 700 0.85rem / 1 var(--journal-font-ui);
+}
+
+.spell-level[data-cantrip] .spell-level__mark {
+  background: var(--journal-brass-deep);
+}
+
+/* Out of slots: the mark and the count go quiet, so a full level reads at a glance. */
+.spell-level[data-empty] .spell-level__mark {
+  background: var(--journal-line);
+}
+
+.spell-level__note {
+  color: var(--journal-ink-soft);
+  font: 700 0.72rem / 1.2 var(--journal-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A level's slots: pips, what is left, then Spend and Restore at the far end. */
+.slot-meter {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.slot-meter__pips {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
-.slot-tracker__pip {
-  width: 14px;
-  height: 14px;
+.slot-meter__pip {
+  position: relative;
+  width: 16px;
+  height: 16px;
   border: 2px solid var(--journal-oxblood);
   border-radius: 50%;
   background: var(--journal-oxblood);
 }
 
-.slot-tracker__pip[data-spent] {
-  background: transparent;
-  opacity: 0.45;
+/* A spent slot is struck through: hollow, grey, with a slash. */
+.slot-meter__pip[data-spent] {
+  border-color: var(--journal-line);
+  background: var(--journal-page-shade);
 }
 
-.slot-tracker__count {
+.slot-meter__pip[data-spent]::after {
+  position: absolute;
+  inset: 50% -3px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--journal-ink);
+  content: '';
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+.slot-meter__count {
   font: 700 0.8rem / 1 var(--journal-font-ui);
   letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
 }
 
-.slot-tracker__buttons {
+.spell-level[data-empty] .slot-meter__count {
+  color: var(--journal-ink-soft);
+  text-transform: uppercase;
+}
+
+.slot-meter__buttons {
   display: inline-flex;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
 }
 
-.slot-tracker__rest {
-  justify-self: start;
+/* What each spent slot was used for, under the level's head. */
+.slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 0;
+  padding: 0 14px 12px;
+  list-style: none;
+}
+
+.slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px dashed var(--journal-line);
+  border-radius: 999px;
+  padding: 2px 4px 2px 10px;
+  color: var(--journal-ink-soft);
+  background: var(--journal-page-shade);
+  font: 600 0.8rem / 1.4 var(--journal-font-ui);
+}
+
+.slot-chip[data-named] {
+  border-style: solid;
+  border-color: var(--journal-oxblood);
+  color: var(--journal-oxblood-deep);
+  background: color-mix(in srgb, var(--journal-oxblood) 10%, var(--journal-field));
+}
+
+.slot-chip__name {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+}
+
+.slot-chip[data-named] .slot-chip__name {
+  text-decoration: none;
+}
+
+.slot-chip:not(:has(.slot-chip__undo)) {
+  padding-right: 10px;
+}
+
+.slot-chip__undo {
+  display: inline-grid;
+  min-width: 24px;
+  min-height: 24px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slot-chip__undo:hover:not(:disabled) {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.slot-chip__undo:focus-visible {
+  outline: 3px solid var(--journal-focus);
+  outline-offset: 1px;
+}
+
+.slot-chip__undo:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* A level's spells: name and facts, damage, then Prepared and Cast. On a wide book the damage
+   and cast controls line up in columns down the level; on a narrow one the controls drop
+   below the name. */
+.spell-level__spells {
+  margin: 0;
+  border-top: 1px dashed var(--journal-rule);
+  padding: 0 14px;
+  list-style: none;
+}
+
+.spell-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+}
+
+.spell-row + .spell-row {
+  border-top: 1px dotted var(--journal-rule);
+}
+
+.spell-row__title {
+  grid-column: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.spell-row__name {
+  margin-right: 8px;
+  color: var(--journal-ink);
+  font: 600 1.05rem / 1.3 var(--journal-font-display);
+}
+
+.spell-row__facts {
+  margin: 2px 0 0;
+  color: var(--journal-ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.spell-row__roll {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.spell-row__damage {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spell-row__cast {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spell-row__more {
+  grid-column: 1 / -1;
+}
+
+.spell-row__more summary {
+  width: fit-content;
+  color: var(--journal-ink-soft);
+  font: 700 0.72rem / 1.6 var(--journal-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.spell-row__more summary:hover {
+  color: var(--journal-ink);
+}
+
+.spell-row__more .sheet-text {
+  max-width: 68ch;
+  margin: 6px 0 0;
+}
+
+@container spell-levels (min-width: 38rem) {
+  .spell-level__spells {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 14px;
+  }
+
+  .spell-row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .spell-row__cast {
+    grid-column: 3;
+    justify-content: flex-end;
+  }
+}
+
+/* The slot picker and Cast stay together; on a narrow row they take the line under Prepared. */
+.spell-row__casting {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.spell-row .spell-row__level {
+  width: auto;
+  min-width: 0;
+  max-width: 10rem;
+  font-size: 0.85rem;
+}
+
+.spell-row__none {
+  color: var(--journal-ink-soft);
+  font: 600 0.8rem / 1.2 var(--journal-font-ui);
+}
+
+/* Prepared is a toggle: a quiet dashed key when off; when on, a solid edge, green ink, and a
+   tick. The tick and the pressed state say it, not the colour alone. */
+.spell-prepare[aria-pressed='false'] {
+  border-style: dashed;
+  color: var(--journal-ink-soft);
+  background: transparent;
+  box-shadow: none;
+}
+
+.spell-prepare[aria-pressed='false']:hover:not(:disabled) {
+  color: var(--journal-ink);
+  background: var(--journal-page-shade);
+}
+
+.spell-prepare[aria-pressed='true'] {
+  border-color: var(--journal-forest);
+  color: var(--journal-forest);
+  background: color-mix(in srgb, var(--journal-forest) 9%, var(--journal-field));
+  box-shadow: 0 3px 0 var(--journal-forest);
+}
+
+.spell-prepare[aria-pressed='true']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--journal-forest) 16%, var(--journal-field));
+}
+
+.spell-prepare[aria-pressed='true']:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--journal-forest);
+}
+
+/* Restore is a quiet key; disabled, it stays quiet rather than turning into a plate. */
+.slot-meter__buttons .journal-button--ghost:disabled {
+  border-color: transparent;
+  color: var(--journal-ink-soft);
+  background: transparent;
+  text-decoration: none;
+}
+
+.spell-badge {
+  display: inline-block;
+  border: 1px solid var(--journal-forest);
+  border-radius: 999px;
+  padding: 1px 9px;
+  color: var(--journal-forest);
+  font: 700 0.7rem / 1.5 var(--journal-font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+
+/* The slot just cast into glows for a moment; the toast carries the words. */
+.slot-chip[data-fresh] {
+  outline: 2px solid var(--journal-lantern);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-chip[data-fresh],
+  .slot-meter__pip[data-fresh] {
+    animation: slot-fresh 1.4s cubic-bezier(0.16, 1, 0.3, 1) 2;
+  }
+}
+
+@keyframes slot-fresh {
+  0% {
+    box-shadow: 0 0 0 0 rgb(242 176 74 / 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(242 176 74 / 0);
+  }
 }
 
 .slot-editor {
@@ -2810,32 +3118,6 @@
   margin-bottom: 6px;
   padding: 0;
   font: 600 0.95rem / 1.2 var(--journal-font-display);
-}
-
-/* Structured spells: a card per level, a row per spell. */
-.spell-entry {
-  display: grid;
-  gap: 4px;
-}
-
-.spell-entry__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-
-.spell-entry__facts {
-  margin: 0;
-  color: var(--journal-ink-soft, inherit);
-  font-size: 0.85rem;
-}
-
-.spell-entry__more summary {
-  cursor: pointer;
-  font: 700 0.75rem / 1.6 var(--journal-font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .spell-editor {

@@ -366,7 +366,12 @@ export function CharacterTent({
               </div>
             </div>
           </header>
-          <CharacterSpellPage actions={actions} character={selected} userId={userId} />
+          <CharacterSpellPage
+            actions={actions}
+            character={selected}
+            onNotice={onNotice}
+            userId={userId}
+          />
         </section>
       )}
 

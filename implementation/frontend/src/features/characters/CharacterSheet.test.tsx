@@ -39,7 +39,7 @@ beforeEach(() => {
 function actions(overrides: Partial<SheetActions> = {}) {
   return {
     saveVitals: vi.fn().mockResolvedValue(true),
-    saveSlotsUsed: vi.fn().mockResolvedValue(true),
+    saveSlots: vi.fn().mockResolvedValue(true),
     saveSheet: vi.fn().mockResolvedValue(true),
     adjustCurrency: vi.fn().mockResolvedValue(true),
     addItem: vi.fn().mockResolvedValue(true),
