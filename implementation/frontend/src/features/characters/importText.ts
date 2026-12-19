@@ -12,12 +12,14 @@ export const documentFormats = {
   update: 'the-goobers-guide-character-update',
   handoff: 'the-goobers-guide-adventure-handoff',
   crafting: 'the-goobers-guide-crafting-pack',
+  npcs: 'the-goobers-guide-npc-pack',
 } as const
 
 export const characterDocumentVersion = 3
 export const updateDocumentVersion = 2
 export const handoffDocumentVersion = 1
 export const craftingPackVersion = 1
+export const npcPackVersion = 1
 
 export type JsonRead = { ok: true; value: unknown } | { ok: false; message: string }
 
@@ -62,6 +64,8 @@ export const regenerateHandoffMessage =
   'This document uses a different format version. Copy the current handoff prompt and generate the proposal again.'
 export const regenerateCraftingMessage =
   'This pack uses a different format version. Copy the current pack prompt and generate the pack again.'
+export const regenerateNpcMessage =
+  'This document uses a different format version. Copy the current NPC prompt and generate the NPCs again.'
 
 /**
  * What to say when a document is a known Goobers Guide format, but not the one being read:
@@ -78,6 +82,8 @@ export const wrongFormatMessages: WrongFormatMessages = {
       'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
     [documentFormats.crafting]:
       'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
+    [documentFormats.npcs]:
+      'This is an NPC document. Open Notes & NPCs at the journal crates and use Import NPCs.',
   },
   [documentFormats.update]: {
     [documentFormats.character]:
@@ -86,6 +92,8 @@ export const wrongFormatMessages: WrongFormatMessages = {
       'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
     [documentFormats.crafting]:
       'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
+    [documentFormats.npcs]:
+      'This is an NPC document. Open Notes & NPCs at the journal crates and use Import NPCs.',
   },
   [documentFormats.handoff]: {
     [documentFormats.character]:
@@ -94,6 +102,8 @@ export const wrongFormatMessages: WrongFormatMessages = {
       'This is a character update. Open the character and use Import updates.',
     [documentFormats.crafting]:
       'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
+    [documentFormats.npcs]:
+      'This is an NPC document. Open Notes & NPCs at the journal crates and use Import NPCs.',
   },
   [documentFormats.crafting]: {
     [documentFormats.character]:
@@ -102,6 +112,18 @@ export const wrongFormatMessages: WrongFormatMessages = {
       'This is a character update. Open the character and use Import updates.',
     [documentFormats.handoff]:
       'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
+    [documentFormats.npcs]:
+      'This is an NPC document. Open Notes & NPCs at the journal crates and use Import NPCs.',
+  },
+  [documentFormats.npcs]: {
+    [documentFormats.character]:
+      'This is a character document. Use Import character from the tent to create a new character.',
+    [documentFormats.update]:
+      'This is a character update. Open the character and use Import updates.',
+    [documentFormats.handoff]:
+      'This is an adventure handoff. Open the adventure and use Import handoff, or start one from the map table.',
+    [documentFormats.crafting]:
+      'This is a crafting pack. Open the Maker’s Visions and use Import pack.',
   },
 }
 

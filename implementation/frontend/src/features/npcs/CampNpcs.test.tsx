@@ -24,6 +24,7 @@ function makeActions(overrides: Record<string, unknown> = {}) {
     pendingAction: null as string | null,
     pendingNpcId: null as string | null,
     create: vi.fn(),
+    importMany: vi.fn(),
     save: vi.fn(),
     changeVisibility: vi.fn(),
     setPortrait: vi.fn(),
@@ -144,6 +145,54 @@ describe('CampNpcs', () => {
     await user.type(screen.getByLabelText(/Filter by name/), 'harbor')
     expect(screen.queryByRole('button', { name: 'Brenna' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Orin' })).toBeTruthy()
+  })
+
+  it('opens Import NPCs from the list and announces what was imported', async () => {
+    const added = [npc({ name: 'Old Tam' }), npc({ name: 'Sela' })]
+    vi.mocked(listNpcs).mockResolvedValue([])
+    const actions = makeActions({ importMany: vi.fn().mockResolvedValue(added) })
+    const onNotice = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <CampNpcs
+          actions={actions as never}
+          campaignId={campaignId}
+          enabled
+          filter=""
+          onFilterChange={vi.fn()}
+          onNotice={onNotice}
+          onScreenChange={vi.fn()}
+          roster={roster}
+          screen={{ type: 'list' }}
+          tabs={null}
+          userId={userId}
+        />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Import NPCs/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Import NPCs' })
+    expect(dialog).toBeTruthy()
+    const field = screen.getByLabelText(/Paste the chat’s answer/)
+    await user.click(field)
+    await user.paste(
+      JSON.stringify({
+        format: 'the-goobers-guide-npc-pack',
+        version: 1,
+        npcs: [{ name: 'Old Tam' }, { name: 'Sela' }],
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Import 2 NPCs' }))
+    expect(actions.importMany).toHaveBeenCalledWith(
+      [
+        { name: 'Old Tam', role: '', location: '', body: '' },
+        { name: 'Sela', role: '', location: '', body: '' },
+      ],
+      'private',
+    )
+    await waitFor(() => expect(onNotice).toHaveBeenCalledWith('2 NPCs imported.'))
+    expect(screen.queryByRole('dialog', { name: 'Import NPCs' })).toBeNull()
   })
 
   it('validates the name before creating', async () => {

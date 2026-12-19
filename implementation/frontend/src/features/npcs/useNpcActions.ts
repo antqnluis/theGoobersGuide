@@ -1,9 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
+import { hasErrorCode } from '../../lib/rpcErrors'
 import { npcKey, npcsKey } from './npcQueries'
 import { summarizeNpc } from './npcRules'
+import { npcLimits } from './npcValidation'
 import {
   createNpc,
+  createNpcs,
   deleteNpc,
   isNpcConflict,
   isNpcUnavailable,
@@ -15,7 +18,7 @@ import {
 } from './npcService'
 import type { Npc, NpcCreateValues, NpcSummary, NpcValues, NpcVisibility } from './npcTypes'
 
-export type NpcAction = 'create' | 'save' | 'visibility' | 'delete' | 'portrait'
+export type NpcAction = 'create' | 'import' | 'save' | 'visibility' | 'delete' | 'portrait'
 
 /**
  * How a write ended, so the surface decides what follows (opening the NPC, keeping the
@@ -28,6 +31,7 @@ export type NpcResult =
 
 const fallbackCopy: Record<NpcAction, string> = {
   create: "We couldn't save this NPC. Check your connection and try again.",
+  import: "We couldn't import these NPCs. Nothing was saved. Check your connection and try again.",
   save: "We couldn't save this NPC. Check your connection and try again.",
   visibility: "We couldn't change who can see this NPC. Check your connection and try again.",
   delete: "We couldn't delete this NPC. Check your connection and try again.",
@@ -141,6 +145,30 @@ export function useNpcActions(campaignId: string, userId: string) {
       return npc
     })
 
+  /** Adds every NPC or none; resolves to the saved NPCs, or null when nothing was saved. */
+  const importMany = async (values: readonly NpcValues[], visibility: NpcVisibility) => {
+    setError(null)
+    setPending({ action: 'import', npcId: null })
+    try {
+      const npcs = await createNpcs(campaignId, values, visibility)
+      for (const npc of npcs) queryClient.setQueryData(npcKey(npc.id, userId), npc)
+      const added = new Set(npcs.map((npc) => npc.id))
+      patchList((rows) => [...npcs.map(summarizeNpc), ...rows.filter((row) => !added.has(row.id))])
+      void queryClient.invalidateQueries({ queryKey: listKey })
+      return npcs
+    } catch (failure) {
+      setError(
+        hasErrorCode(failure, 'npc_limit_reached')
+          ? `These would take you past ${npcLimits.perAuthor} NPCs in this campaign, so nothing was saved. Import fewer, or delete some first.`
+          : npcError(failure, fallbackCopy.import),
+      )
+      void queryClient.invalidateQueries({ queryKey: listKey })
+      return null
+    } finally {
+      setPending(undefined)
+    }
+  }
+
   /** Resolves to whether the NPC is gone (deleted now, or already unavailable). */
   const remove = async (npcId: string, portraitPath?: string | null) => {
     setError(null)
@@ -167,6 +195,7 @@ export function useNpcActions(campaignId: string, userId: string) {
     pendingAction: pending?.action ?? null,
     pendingNpcId: pending?.npcId ?? null,
     create,
+    importMany,
     save,
     changeVisibility,
     setPortrait,

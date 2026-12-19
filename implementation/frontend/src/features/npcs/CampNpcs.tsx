@@ -6,6 +6,7 @@ import { PixelIcon } from '../characters/PixelIcon'
 import { UnsavedChangesDialog } from '../characters/UnsavedChangesDialog'
 import '../notes/notes.css'
 import { NpcEditor } from './NpcEditor'
+import { NpcImportDialog } from './NpcImportDialog'
 import { NpcMedallion } from './NpcMedallion'
 import { VisibilityChip } from './VisibilityChip'
 import { NpcView } from './NpcView'
@@ -56,6 +57,8 @@ export function CampNpcs({
   const detailQuery = useQuery(npcOptions(openId, userId, enabled && openId !== ''))
   const [dirty, setDirty] = useState(false)
   const [pendingNav, setPendingNav] = useState<NpcScreen | null>(null)
+  const [importing, setImporting] = useState(false)
+  const importRef = useRef<HTMLButtonElement>(null)
   // A share or make-private that lost a race: the latest version is shown, and the change is not made.
   const [staleChange, setStaleChange] = useState(false)
   // The NPC an open editor started from, kept even if it disappears elsewhere meanwhile.
@@ -165,9 +168,14 @@ export function CampNpcs({
             <NpcList
               error={errorAlert || null}
               filter={filter}
+              importRef={importRef}
               newRef={newRef}
               npcs={listQuery.data}
               onFilterChange={onFilterChange}
+              onImport={() => {
+                actions.clearError()
+                setImporting(true)
+              }}
               onNew={() => go({ type: 'new' })}
               onOpen={(id) => go({ type: 'npc', id })}
               onRetry={() => void listQuery.refetch()}
@@ -341,6 +349,30 @@ export function CampNpcs({
         )}
       </div>
 
+      {importing && (
+        <NpcImportDialog
+          actions={actions}
+          existing={listQuery.data ?? []}
+          onClose={() => {
+            setImporting(false)
+            importRef.current?.focus()
+          }}
+          onImported={(npcs) => {
+            setImporting(false)
+            if (filter.trim() !== '') onFilterChange('')
+            onNotice(npcs.length === 1 ? 'NPC imported.' : `${npcs.length} NPCs imported.`)
+            const first = npcs[0]
+            // Focus lands on the first new NPC once the list shows it.
+            requestAnimationFrame(() => {
+              const row = first
+                ? rootRef.current?.querySelector<HTMLElement>(`[data-npc-id="${first.id}"]`)
+                : null
+              ;(row ?? importRef.current)?.focus()
+            })
+          }}
+        />
+      )}
+
       {pendingNav && (
         <div data-unsaved-prompt>
           <UnsavedChangesDialog
@@ -363,9 +395,11 @@ export function CampNpcs({
 function NpcList({
   error,
   filter,
+  importRef,
   newRef,
   npcs,
   onFilterChange,
+  onImport,
   onNew,
   onOpen,
   onRetry,
@@ -373,9 +407,11 @@ function NpcList({
 }: {
   error: React.ReactNode
   filter: string
+  importRef: React.Ref<HTMLButtonElement>
   newRef: React.Ref<HTMLButtonElement>
   npcs: NpcSummary[] | undefined
   onFilterChange: (value: string) => void
+  onImport: () => void
   onNew: () => void
   onOpen: (id: string) => void
   onRetry: () => void
@@ -455,11 +491,20 @@ function NpcList({
               <PixelIcon name="quill" />
               New NPC
             </button>
+            <button
+              className="journal-button journal-button--secondary"
+              onClick={onImport}
+              ref={importRef}
+              type="button"
+            >
+              <PixelIcon name="sheet" />
+              Import NPCs
+            </button>
           </div>
           {all.length === 0 ? (
             <div className="journal-status note-empty">
               <PixelIcon name="lantern" />
-              <p>No NPCs yet. Log the first person you meet.</p>
+              <p>No NPCs yet. Log the first person you meet, or import them from your chat.</p>
             </div>
           ) : shown.length === 0 ? (
             <p className="journal-status note-empty" role="status">

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { supabase } from '../../lib/supabase'
 import {
   createNpc,
+  createNpcs,
   deleteNpc,
   getNpc,
   isNpcConflict,
@@ -83,6 +84,28 @@ describe('npcService', () => {
   it('maps a row-level security refusal to a campaign-unavailable error', async () => {
     queue({ data: null, error: { code: '42501', message: 'denied' } })
     await expect(createNpc(campaignId, { ...values, visibility: 'private' })).rejects.toThrow(
+      'npc_campaign_unavailable',
+    )
+  })
+
+  it('imports several NPCs in one insert with one visibility', async () => {
+    const other = { name: 'Tam', role: '', location: '', body: '' }
+    const [calls] = queue({ data: [row, row], error: null })
+    await expect(createNpcs(campaignId, [values, other], 'campaign')).resolves.toEqual([row, row])
+    expect(calls[0]).toEqual([
+      'insert',
+      [
+        [
+          { campaign_id: campaignId, visibility: 'campaign', ...values },
+          { campaign_id: campaignId, visibility: 'campaign', ...other },
+        ],
+      ],
+    ])
+  })
+
+  it('maps a refused import to a campaign-unavailable error', async () => {
+    queue({ data: null, error: { code: '42501', message: 'denied' } })
+    await expect(createNpcs(campaignId, [values], 'private')).rejects.toThrow(
       'npc_campaign_unavailable',
     )
   })

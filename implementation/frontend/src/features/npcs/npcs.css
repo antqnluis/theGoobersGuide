@@ -184,3 +184,39 @@
     width: 100%;
   }
 }
+
+/* Import NPCs: the problems to fix, and the names about to be added. */
+.npc-import__issues ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+
+.npc-import__issues code,
+.npc-import .handoff-review__ignored code {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.npc-import__review {
+  border: 1.5px solid var(--journal-forest);
+  border-radius: 2px;
+  padding: 10px 14px;
+}
+
+.npc-import__review h4 {
+  margin: 0 0 6px;
+}
+
+.npc-import__review ul {
+  display: grid;
+  gap: 4px;
+  max-height: 14rem;
+  margin: 0;
+  padding-left: 1.2em;
+  overflow-y: auto;
+}
+
+.npc-import__note {
+  margin: 8px 0 0;
+  color: var(--journal-ink-soft);
+}

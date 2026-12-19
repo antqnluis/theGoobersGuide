@@ -67,6 +67,36 @@ export async function createNpc(campaignId: string, values: NpcCreateValues) {
 }
 
 /**
+ * Adds several NPCs in one insert, so they are all saved or none is. Each row passes the same
+ * checks, guard trigger (including the per-author cap), and RLS as a single new NPC.
+ */
+export async function createNpcs(
+  campaignId: string,
+  values: readonly NpcValues[],
+  visibility: NpcVisibility,
+): Promise<Npc[]> {
+  const { data, error } = await supabase
+    .from('npcs')
+    .insert(
+      values.map((npc) => ({
+        campaign_id: campaignId,
+        visibility,
+        name: npc.name,
+        role: npc.role,
+        location: npc.location,
+        body: npc.body,
+      })),
+    )
+    .select(npcFields)
+
+  if (error) {
+    if (error.code === '42501') throw new Error('npc_campaign_unavailable')
+    throw error
+  }
+  return (data ?? []) as Npc[]
+}
+
+/**
  * Applies a change only if nobody wrote the NPC since `previousUpdatedAt`. Zero rows means it
  * changed (a conflict, with the latest version attached) or is gone (unavailable).
  */
