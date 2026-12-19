@@ -4,7 +4,7 @@ import { assetIdsFor, landscapeIds, sceneProps } from './campArt'
 import { pixelScale, restCameraX, visibleWidth } from './campCamera'
 import { foregroundBand, foregroundSplit, planScene, type ImageSizes } from './campDrawPlan'
 import { frameSpriteId, partyFigures, type PartyFigure } from './campParty'
-import { panorama, shrineStone, shrineStoneLit, tent } from './campLayout'
+import { bedrolls, bedrollsFor, panorama, shrineStone, shrineStoneLit, tent } from './campLayout'
 import type { CampKind } from './campPalette'
 import { projectToDevice, type View } from './campProjection'
 
@@ -23,7 +23,10 @@ function viewFor(width: number, height: number, dpr = 1): View {
 }
 
 const sizes: ImageSizes = Object.fromEntries(
-  [...sceneProps.map(({ id }) => id), shrineStoneLit].map((id) => [id, { width: 50, height: 30 }]),
+  [...sceneProps.map(({ id }) => id), ...bedrolls.map(({ id }) => id), shrineStoneLit].map((id) => [
+    id,
+    { width: 50, height: 30 },
+  ]),
 )
 
 describe('landscape assets', () => {
@@ -260,12 +263,30 @@ describe('planScene with a party', () => {
     expect(op.dy + op.dh).toBe(plain.dy + plain.dh)
   })
 
-  it('draws a figure on a bedroll after it, and the back seats before the fire pit', () => {
+  it('draws a figure on a bedroll after it, and the back arc before the fire pit', () => {
     const order = ops.map(({ id }) => id)
     expect(order.indexOf(opId(figures[0]))).toBeGreaterThan(order.indexOf('bedroll-red'))
     expect(order.indexOf(opId(figures[1]))).toBeGreaterThan(order.indexOf('bedroll-blue'))
-    expect(order.indexOf(opId(figures[6]))).toBeLessThan(order.indexOf('bedroll-red'))
+    // The seventh sits on the back arc, behind the pit and the front bedrolls.
+    expect(order.indexOf(opId(figures[6]))).toBeLessThan(order.indexOf('firepit'))
+    expect(order.indexOf(opId(figures[6]))).toBeLessThan(order.lastIndexOf('bedroll-red'))
     expect(order.lastIndexOf('foreground')).toBe(order.length - 1)
+  })
+
+  it('lays a bedroll under every seated figure, and an even ring of at least four', () => {
+    const count = (party: number) => {
+      const { figures: some } = partyFigures(roster.slice(0, party))
+      const bedrollOps = planScene(viewFor(3440, 1440), 'terrestrial', sizes, some).filter(
+        ({ id }) => id.startsWith('bedroll-'),
+      )
+      return bedrollOps.length
+    }
+    expect(count(0)).toBe(4)
+    expect(count(1)).toBe(4)
+    expect(count(5)).toBe(6)
+    expect(count(7)).toBe(8)
+    expect(count(10)).toBe(10)
+    expect(bedrollsFor(25)).toHaveLength(10)
   })
 
   it('adds nothing for an empty party', () => {

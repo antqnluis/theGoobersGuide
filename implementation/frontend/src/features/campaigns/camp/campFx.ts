@@ -75,7 +75,7 @@ export function firelight(tick: number, flare = 0, lift = 0): FxRect[] {
     [44, 16],
     [26, 10],
   ]
-  const alpha = (0.045 + flare * 0.05 + lift * 0.02) * breathe
+  const alpha = Math.max(0.008, (0.045 + flare * 0.05 + lift * 0.02) * breathe)
   for (const [rx, ry] of radii) {
     for (let dy = -ry; dy <= ry; dy += 1) {
       const half = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2))
@@ -97,7 +97,7 @@ const emberCount = 10
 /** Sparks that rise from the fire, sway, and fade from yellow to ember red. */
 export function embers(tick: number, flare = 0): FxRect[] {
   const rects: FxRect[] = []
-  const count = emberCount + Math.round(flare * 8)
+  const count = Math.max(1, emberCount + Math.round(flare * 8))
   for (let index = 0; index < count; index += 1) {
     const period = 18 + Math.floor(hash01(index, 1) * 14)
     const age = (tick + Math.floor(hash01(index, 2) * period)) % period
@@ -163,6 +163,61 @@ export function smoke(tick: number): FxRect[] {
       h: size,
       color: canvas[1],
       alpha: 0.32 * (1 - progress),
+    })
+  }
+  return rects
+}
+
+const sparkCount = 18
+
+/**
+ * A natural 20: a column of sparks thrown up out of the fire, higher and hotter than its
+ * embers, each leaving a one-pixel trail. `age` is milliseconds since the roll landed.
+ */
+export function sparkColumn(age: number): FxRect[] {
+  const rects: FxRect[] = []
+  for (let index = 0; index < sparkCount; index += 1) {
+    const delay = hash01(index, 21) * 260
+    const life = 720 + hash01(index, 22) * 420
+    const progress = (age - delay) / life
+    if (progress < 0 || progress >= 1) continue
+    // Thrown fast, slowing as it climbs.
+    const climb = 1 - (1 - progress) ** 2.4
+    const rise = 52 + hash01(index, 23) * 40
+    const lean = (hash01(index, 24) - 0.5) * 22 * progress
+    const zigzag = Math.round(Math.sin(progress * 9 + index) * 1.2 * progress)
+    const x = flameBase.x + Math.round((hash01(index, 25) - 0.5) * 6 + lean) + zigzag
+    const y = flameBase.y - 6 - Math.round(climb * rise)
+    const color = progress < 0.25 ? fire[4] : progress < 0.6 ? fire[3] : fire[2]
+    const alpha = 1 - progress ** 3
+    rects.push({ x, y, w: 1, h: 1, color, alpha })
+    if (progress < 0.7) rects.push({ x, y: y + 1, w: 1, h: 1, color: fire[1], alpha: alpha * 0.5 })
+  }
+  return rects
+}
+
+const puffCount = 8
+
+/**
+ * A natural 1: the fire coughs a puff of smoke as it gutters, thicker and lower than its
+ * steady smoke, spreading as it rises. `age` is milliseconds since the roll landed.
+ */
+export function smokePuff(age: number): FxRect[] {
+  const rects: FxRect[] = []
+  for (let index = 0; index < puffCount; index += 1) {
+    const delay = hash01(index, 31) * 220
+    const life = 880 + hash01(index, 32) * 320
+    const progress = (age - delay) / life
+    if (progress < 0 || progress >= 1) continue
+    const size = 3 + Math.round(progress * 4)
+    const spread = (hash01(index, 33) - 0.5) * 14 * (0.4 + progress)
+    rects.push({
+      x: flameBase.x + Math.round(spread) - Math.floor(size / 2),
+      y: flameBase.y - 8 - Math.round(progress * (20 + hash01(index, 34) * 12)),
+      w: size,
+      h: size,
+      color: canvas[1],
+      alpha: 0.5 * (1 - progress) ** 1.5,
     })
   }
   return rects

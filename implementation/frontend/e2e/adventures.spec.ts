@@ -430,8 +430,9 @@ test('the Places entry says how many requests wait', async ({ page }) => {
   await expect(
     page
       .getByRole('list', { name: 'Camp places' })
-      .getByRole('button', { name: 'Adventures, 1 waiting' }),
-  ).toContainText('Adventures (1)')
+      .getByRole('button', { name: 'Adventures, 1 waiting' })
+      .locator('.camp-places__count'),
+  ).toHaveText('1')
 })
 
 test('proposing a character asks the others first', async ({ page }) => {

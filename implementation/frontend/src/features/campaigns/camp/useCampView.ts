@@ -1,6 +1,9 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
-import { pixelScale, restCameraX, visibleWidth } from './campCamera'
+import { restCameraX, sceneScale, visibleWidth } from './campCamera'
 import type { View } from './campProjection'
+
+/** The camp's desktop layout, as `camp.css` defines it. */
+const wideQuery = '(min-width: 900px) and (min-height: 481px)'
 
 export type CampMeasure = {
   view: View
@@ -30,7 +33,9 @@ export function useCampView(ref: RefObject<HTMLElement | null>): CampMeasure | n
       const deviceWidth = device?.width ?? Math.round(rect.width * dpr)
       const deviceHeight = device?.height ?? Math.round(rect.height * dpr)
       if (deviceWidth < 1 || deviceHeight < 1) return
-      const scale = pixelScale(deviceHeight, deviceWidth)
+      // The desktop layout (the scene fills the window) shows the whole camp at once.
+      const wide = window.matchMedia(wideQuery).matches
+      const scale = sceneScale(deviceHeight, deviceWidth, dpr, wide)
       const next: CampMeasure = {
         dpr,
         cssWidth: rect.width,

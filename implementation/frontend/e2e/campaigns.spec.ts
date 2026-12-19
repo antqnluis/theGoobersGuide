@@ -406,15 +406,7 @@ test('draws the camp scene crisp and keeps destinations usable across viewports'
     for (let index = 0; index < total; index += 1) {
       const sign = signs.nth(index)
       if ((await sign.evaluate((el) => getComputedStyle(el).visibility)) === 'visible') {
-        // The wagon, the map table, and the crates stand off-frame at rest on a wide view, so
-        // they are not counted; Places opens them.
-        if (
-          !['settings', 'adventures', 'notes'].includes(
-            (await sign.getAttribute('data-location')) ?? '',
-          )
-        ) {
-          inFrame += 1
-        }
+        inFrame += 1
         await expect(sign).toBeInViewport({ ratio: 1 })
         await sign.click({ trial: true })
         const box = (await sign.boundingBox())!
@@ -423,9 +415,10 @@ test('draws the camp scene crisp and keeps destinations usable across viewports'
         await expect(sign).toBeHidden()
       }
     }
-    if (desktop) expect(inFrame).toBe(total - 3)
+    // A wide view shows the whole camp at rest, so every place is in frame with its plate.
+    if (desktop) expect(inFrame).toBe(total)
 
-    // Places is the complete, always-available navigation.
+    // Places is the complete, always-available navigation, under the title.
     await expect(places).toBeVisible()
     const entries = places.getByRole('button')
     for (let index = 0; index < (await entries.count()); index += 1) {
@@ -585,13 +578,15 @@ test('seats the real roster around the fire and recovers from a roster error', a
   await page.getByRole('button', { name: 'Back to camp' }).click()
   await expect(camp).toHaveAttribute('data-camp-state', 'idle')
 
-  // Ten seats, the owner first, then the rest in profile order, a missing
-  // username as "Player", and "+N" for the four who did not get a seat.
+  // Ten seats, each on a bedroll, the owner first, then the rest in profile order, and
+  // "+N" on the Party plate for the four who did not get a seat.
   const { seated, overflow } = seatParty(roster)
   expect(overflow).toBe(4)
-  await expect(names).toHaveCount(seated.length + 1)
-  await expect(names.filter({ hasText: /^\+/ })).toHaveText(`+${overflow}`)
-  await expect(names.filter({ hasNotText: /^\+/ })).toHaveText(seated.map(({ label }) => label))
+  await expect(names).toHaveCount(seated.length)
+  await expect(page.locator('[data-camp-sign][data-location="party"] .camp-sign__more')).toHaveText(
+    `+${overflow}`,
+  )
+  await expect(names).toHaveText(seated.map(({ label }) => label))
   expect(seated[0].label).toBe('game_master')
   expect(seated.some(({ label }) => label === 'Player')).toBe(true)
   expect(await checksum()).not.toBe(empty)
@@ -711,7 +706,7 @@ test('descends into camp only on arrival from the galaxy, never on load, refresh
   expect(landfall.indexOf('playing')).toBeGreaterThan(landfall.indexOf('armed'))
   expect(landfall.at(-1)).toBe('done')
   // The camera only descends: its x stays at the resting column throughout.
-  const rest = String(restCameraX(480))
+  const rest = String(restCameraX(720))
   expect(new Set(await campLog(page, 'data-camera-x'))).toEqual(new Set([rest]))
   // Interaction works the moment it lands.
   await page.locator('[data-camp-sign][data-location="overview"]').click()
@@ -742,14 +737,14 @@ test('frames a destination on the open side of its panel and comes back', async 
   await mockCampaignApi(page, [redHand])
   await page.setViewportSize({ width: 1440, height: 900 })
   const camp = await openCamp(page)
-  const rest = String(restCameraX(480))
+  const rest = String(restCameraX(720))
   await expect(camp).toHaveAttribute('data-camera-x', rest)
   await expect(camp).toHaveAttribute('data-animating', 'false')
 
   for (const [id, worldX] of [
     ['party', 480],
     ['overview', 480],
-    ['characters', 280],
+    ['characters', 300],
   ] as const) {
     await page.locator(`[data-camp-sign][data-location="${id}"]`).click()
     await expect(camp).toHaveAttribute('data-camp-state', id)
@@ -759,7 +754,7 @@ test('frames a destination on the open side of its panel and comes back', async 
     const side = await dialog.getAttribute('data-panel-side')
     const expected = cameraToFrame({
       worldX,
-      visible: 480,
+      visible: 720,
       panelFraction: panel / 1440,
       panelSide: side as 'left' | 'right',
     })
@@ -829,7 +824,7 @@ test('keeps a consistent state and focus through rapid open, close, and Escape',
 
   await expect(camp).toHaveAttribute('data-camp-state', 'idle')
   await expect(camp).toHaveAttribute('data-animating', 'false')
-  await expect(camp).toHaveAttribute('data-camera-x', String(restCameraX(480)))
+  await expect(camp).toHaveAttribute('data-camera-x', String(restCameraX(720)))
   await expect(party).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect((await campLog(page, 'data-camera-x')).map(Number).every(Number.isInteger)).toBe(true)
@@ -848,7 +843,7 @@ test('moves instantly and never animates under reduced motion', async ({ page })
   await expect(camp).not.toHaveAttribute('data-camp-landfall')
   await expect(camp).toHaveAttribute('data-animating', 'false')
 
-  const rest = String(restCameraX(480))
+  const rest = String(restCameraX(720))
   await expect(camp).toHaveAttribute('data-camera-x', rest)
   await page.locator('[data-camp-sign][data-location="party"]').click()
   // The camera is at its frame by the time the panel is open: no easing between.
@@ -2555,7 +2550,7 @@ test('the tent opens from Places, pans the camera to it, and starts empty', asyn
   await expect(camp).toHaveAttribute(
     'data-camera-x',
     String(
-      cameraToFrame({ worldX: 280, visible: 480, panelFraction: panel / 1440, panelSide: 'right' }),
+      cameraToFrame({ worldX: 300, visible: 720, panelFraction: panel / 1440, panelSide: 'right' }),
     ),
   )
   await expect(dialog.getByText('You have no character in this campaign yet.')).toBeVisible()

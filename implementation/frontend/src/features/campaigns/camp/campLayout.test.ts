@@ -14,6 +14,8 @@ import {
   seatParty,
   shrineStone,
   shrineStoneLit,
+  restFocusX,
+  compactFocusX,
   tent,
   wagon,
   waystone,
@@ -85,13 +87,25 @@ describe('layout table', () => {
     }
   })
 
-  it('swaps the tent and the wagon: the tent stands where the wagon did, and the wagon where the tent did', () => {
-    expect([tent.x, tent.y]).toEqual([280, 244])
-    expect([wagon.x, wagon.y]).toEqual([170, 240])
+  it('stands the wagon behind the tent, both west of the ring', () => {
+    expect(wagon.y).toBeLessThan(tent.y)
+    expect(wagon.x).toBeLessThan(tent.x)
     expect(campLocations.find(({ id }) => id === 'settings')?.world).toEqual({
       x: wagon.x,
       y: wagon.y,
     })
+  })
+
+  it('fits every destination, wagon to crates, in a 600 px wide view at rest', () => {
+    // Sprite widths: wagon 104, crates 32, drawn from x - floor(width / 2).
+    const west = wagon.x - 52
+    const east = journalCrates.x - 16 + 32
+    expect(east - west).toBeLessThanOrEqual(600 - 2 * 30)
+    expect(restFocusX).toBe(Math.round((west + east) / 2))
+    // Without the wagon (a narrower view), the tent to the crates fits 512 px.
+    const tentWest = tent.x - Math.round((50 * tent.scale!) / 2)
+    expect(east - tentWest).toBeLessThanOrEqual(512 - 2 * 30)
+    expect(compactFocusX).toBe(Math.round((tentWest + east) / 2))
   })
 
   it('has unique seats and no dormant prop that is a destination', () => {
@@ -145,7 +159,7 @@ describe('map table', () => {
       world: { x: mapTable.x, y: mapTable.y },
       hit: { width: 52, height: 42 },
       plate: 'above',
-      plateAlign: 'end',
+      plateAlign: 'center',
       ownerOnly: false,
     })
     expect(mapTable.id).toBe('map-table')
@@ -183,10 +197,8 @@ describe('shrine stone', () => {
     expect(left(shrineStone, 27) + 27).toBeLessThan(left(mapTable, 47))
   })
 
-  it('draws behind the bedrolls and in front of the map table’s back edge', () => {
-    const frontBedroll = Math.min(...bedrolls.map(({ y }) => y))
-    expect(shrineStone.y).toBeLessThan(frontBedroll)
-    expect(shrineStone.y).toBeGreaterThan(mapTable.y)
+  it('stands back from the map table, which is drawn in front of it', () => {
+    expect(shrineStone.y).toBeLessThan(mapTable.y)
   })
 })
 

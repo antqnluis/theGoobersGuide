@@ -33,17 +33,20 @@ export type CampProp = {
   scale?: number
 }
 
-/** The map table, the "Adventures" destination (47×35 sprite). */
-export const mapTable: CampProp = { id: 'map-table', x: 690, y: 242 }
+/**
+ * The map table, the "Adventures" destination (47×35 sprite): just past the shrine, near the
+ * front, so the whole camp (wagon to crates) fits one desktop view.
+ */
+export const mapTable: CampProp = { id: 'map-table', x: 660, y: 250 }
 
-/** The journal crates, the "Notes & NPCs" destination (32×38 sprite). */
-export const journalCrates: CampProp = { id: 'journal-crates', x: 770, y: 244 }
+/** The journal crates, the "Notes & NPCs" destination (32×38 sprite), a step behind the table. */
+export const journalCrates: CampProp = { id: 'journal-crates', x: 700, y: 238 }
 
 /**
- * The shrine stone, the "Visions" destination (27×42 sprite): between the bedroll circle and
- * the map table, about 7 px clear of the last bedroll and 26 px of the table.
+ * The shrine stone, the "Visions" destination (27×42 sprite): just clear of the bedroll ring's
+ * right edge and of the map table, set back so it reads behind both.
  */
-export const shrineStone: CampProp = { id: 'shrine-stone', x: 625, y: 246 }
+export const shrineStone: CampProp = { id: 'shrine-stone', x: 620, y: 234 }
 
 /** The shrine's glowing sprite, drawn in its place while the viewer has new visions waiting. */
 export const shrineStoneLit = 'shrine-stone-lit'
@@ -55,7 +58,8 @@ export const campLocations: readonly CampLocation[] = [
     label: 'Overview',
     place: 'Campfire',
     world: { x: 480, y: 244 },
-    hit: { width: 56, height: 60 },
+    // The pit and the flame, no taller, so the plate sits just over the fire.
+    hit: { width: 56, height: 48 },
     plate: 'above',
     plateAlign: 'center',
     ownerOnly: false,
@@ -64,8 +68,9 @@ export const campLocations: readonly CampLocation[] = [
     id: 'party',
     label: 'Party',
     place: 'Bedroll circle',
-    world: { x: 480, y: 262 },
-    hit: { width: 200, height: 44 },
+    // The whole ring, front and back arcs; the campfire's own target sits above it.
+    world: { x: 480, y: 264 },
+    hit: { width: 232, height: 62 },
     // Beside the ring's left edge: above it, the plate would cover the sprites and their names.
     plate: 'left',
     plateAlign: 'center',
@@ -76,7 +81,7 @@ export const campLocations: readonly CampLocation[] = [
     label: 'My characters',
     place: 'Tent',
     // The tent's spot, and its 50×35 sprite at `tent.scale` (1.3), rounded to whole art pixels.
-    world: { x: 280, y: 244 },
+    world: { x: 300, y: 246 },
     hit: { width: 65, height: 46 },
     plate: 'above',
     plateAlign: 'center',
@@ -89,10 +94,8 @@ export const campLocations: readonly CampLocation[] = [
     // The table's spot, and its 47×35 sprite, rounded up to a comfortable target.
     world: { x: mapTable.x, y: mapTable.y },
     hit: { width: 52, height: 42 },
-    // Ending at the table's right edge: centred, the plate runs into the crates' plate on a
-    // phone, 80 art pixels on.
     plate: 'above',
-    plateAlign: 'end',
+    plateAlign: 'center',
     ownerOnly: false,
   },
   {
@@ -122,8 +125,9 @@ export const campLocations: readonly CampLocation[] = [
     id: 'settings',
     label: 'Campaign settings',
     place: 'Steward’s wagon',
-    world: { x: 170, y: 240 },
-    hit: { width: 104, height: 80 },
+    world: { x: 230, y: 226 },
+    // Narrower than the sprite: the tent stands in front of its right end.
+    hit: { width: 88, height: 80 },
     plate: 'above',
     plateAlign: 'center',
     ownerOnly: true,
@@ -146,10 +150,16 @@ export function parkedLocations(isOwner: boolean): CampLocation[] {
 }
 
 /**
- * The panorama column the resting camera centres on: midway across the three
- * destinations, so a desktop view shows the wagon, the fire, and the bedrolls.
+ * The panorama column the resting camera centres on: midway between the wagon's left
+ * edge and the crates' right edge, so a desktop view shows every destination at once.
  */
-export const restFocusX = 384
+export const restFocusX = 447
+
+/**
+ * Where a narrower view rests: midway between the tent's left edge and the crates' right
+ * edge, the places every member uses, with the fire and its ring between them.
+ */
+export const compactFocusX = 492
 
 /** Scenery that is not a destination, drawn at fixed spots and never labeled or focusable. */
 export const dormantProps: readonly CampProp[] = []
@@ -161,51 +171,66 @@ export const waystone: CampProp = { id: 'waystone', x: 880, y: 252 }
 export const waystoneHit = { width: 44, height: 60 } as const
 
 /** The player's tent, the "My characters" destination, drawn a little larger than its 50×35 sprite. */
-export const tent: CampProp = { id: 'empty-tent', x: 280, y: 244, scale: 1.3 }
+export const tent: CampProp = { id: 'empty-tent', x: 300, y: 246, scale: 1.3 }
 
-/** The steward's wagon, a destination for owners and parked scenery for members. */
-export const wagon: CampProp = { id: 'wagon', x: 170, y: 240 }
+/** The steward's wagon, behind the tent: a destination for owners and parked scenery for members. */
+export const wagon: CampProp = { id: 'wagon', x: 230, y: 226 }
 
 /** The stone-ringed fire pit; the flame itself is drawn in code. */
 export const firePit: CampProp = { id: 'firepit', x: 480, y: 244 }
 
-/** Six bedrolls in a ring around the fire, facing it. */
-export const bedrolls: readonly CampProp[] = [
-  { id: 'bedroll-red', x: 440, y: 260 },
-  { id: 'bedroll-blue', x: 520, y: 260, flip: true },
-  { id: 'bedroll-green', x: 410, y: 256 },
-  { id: 'bedroll-purple', x: 550, y: 256, flip: true },
-  { id: 'bedroll-gold', x: 380, y: 252 },
-  { id: 'bedroll-cream', x: 580, y: 252, flip: true },
+/** The six bedroll colours, used in turn around the ring. */
+export const bedrollColours = ['red', 'blue', 'green', 'purple', 'gold', 'cream'] as const
+
+/**
+ * The bedroll ring around the fire, in the order it fills: the front arc from the middle
+ * out, then a back arc that flanks the pit (never behind it, where the pit would hide the
+ * sleeper). Bedrolls right of the fire are mirrored so every sleeper faces the flames.
+ * Seats sit in the body of each bedroll, 5 px toward the fire and 8 px up, so the legs rest
+ * on the mat; neighbouring seats are at least 30 px apart or a full plate's height apart, so
+ * name plates never overlap.
+ */
+export const bedrollRing: readonly { x: number; y: number; flip: boolean }[] = [
+  { x: 440, y: 262, flip: false },
+  { x: 520, y: 262, flip: true },
+  { x: 408, y: 257, flip: false },
+  { x: 552, y: 257, flip: true },
+  { x: 378, y: 251, flip: false },
+  { x: 582, y: 251, flip: true },
+  { x: 426, y: 230, flip: false },
+  { x: 534, y: 230, flip: true },
+  { x: 396, y: 237, flip: false },
+  { x: 564, y: 237, flip: true },
 ]
 
-/**
- * How many seats, from the first, sit on a bedroll. The sixth bedroll (the
- * rightmost) is half hidden behind the foreground bushes at a desktop view, so
- * nobody sits there and it stays an empty bedroll.
- */
-export const bedrollSeats = 5
+/** Where a sleeper sits on a bedroll. */
+function seatOn(bedroll: { x: number; y: number; flip: boolean }) {
+  return { x: bedroll.x + (bedroll.flip ? -5 : 5), y: bedroll.y - 8 }
+}
+
+/** Seats around the fire, one on every bedroll of the ring, in the order they fill. */
+export const partySeats: readonly { x: number; y: number }[] = bedrollRing.map(seatOn)
+
+/** The fewest bedrolls laid out, so even a party of one sits in a ring. */
+export const minBedrolls = 4
 
 /**
- * Seats around the fire, ordered so a small party fills the front row first.
- * Each of the first five sits in the body of its bedroll, a few pixels toward the
- * side away from the rolled end and low enough that the legs rest on the mat.
- * The back seats flank the fire pit rather than sitting behind it, where the
- * pit would hide them, and stay inside the foreground trees at the view's edge.
- * Neighbouring seats are at least 30 pixels apart so name plates can sit above.
+ * The bedrolls laid out for a party of `seated`: one for each sleeper, rounded up to an even
+ * number so the ring stays balanced, and never fewer than `minBedrolls`. Each is a prop drawn
+ * with one of the six colours in turn.
  */
-export const partySeats = [
-  { x: 445, y: 252 },
-  { x: 515, y: 252 },
-  { x: 415, y: 248 },
-  { x: 545, y: 248 },
-  { x: 385, y: 244 },
-  { x: 396, y: 222 },
-  { x: 428, y: 222 },
-  { x: 532, y: 222 },
-  { x: 350, y: 236 },
-  { x: 566, y: 220 },
-] as const
+export function bedrollsFor(seated: number): CampProp[] {
+  const count = Math.min(bedrollRing.length, Math.max(minBedrolls, seated + (seated % 2)))
+  return bedrollRing.slice(0, count).map(({ x, y, flip }, index) => ({
+    id: `bedroll-${bedrollColours[index % bedrollColours.length]}`,
+    x,
+    y,
+    flip,
+  }))
+}
+
+/** Every bedroll the ring can hold, for loading their sprites and outlining the circle. */
+export const bedrolls: readonly CampProp[] = bedrollsFor(bedrollRing.length)
 
 export type RosterMember = {
   profile_id: string
@@ -216,6 +241,8 @@ export type RosterMember = {
 export type SeatedMember = {
   member: RosterMember
   seat: (typeof partySeats)[number]
+  /** The bedroll under the seat. */
+  bedroll: (typeof bedrollRing)[number]
   label: string
 }
 
@@ -223,7 +250,7 @@ export type SeatedMember = {
 export const lostSoulLabel = 'Lost Soul'
 
 /**
- * Seats up to ten real roster members around the fire. The owner sits first and
+ * Seats up to ten real roster members around the fire, each on a bedroll. The owner sits first and
  * the rest follow in profile order, so seating is stable between loads. The
  * remainder is reported as a count for the "+N" marker. A seat is named for the player's
  * active character when `characterNames` has one for them, and as a Lost Soul otherwise.
@@ -240,6 +267,7 @@ export function seatParty(
   const seated: SeatedMember[] = ordered.slice(0, partySeats.length).map((member, index) => ({
     member,
     seat: partySeats[index],
+    bedroll: bedrollRing[index],
     label: characterNames?.get(member.profile_id) ?? lostSoulLabel,
   }))
   return { seated, overflow: Math.max(0, ordered.length - partySeats.length) }

@@ -347,7 +347,8 @@ describe('CampaignCamp waiting count', () => {
   it('shows how many adventure requests wait, in the entry’s name', async () => {
     renderCamp({ waiting: { adventures: 2 } })
     const entry = screen.getByRole('button', { name: 'Adventures, 2 waiting' })
-    expect(entry).toHaveTextContent('Adventures (2)')
+    // The count is a chip beside the name.
+    expect(entry.querySelector('.camp-places__count')).toHaveTextContent('2')
     expect(entry).toHaveTextContent('Map table')
     await userEvent.setup().click(entry)
     expect(screen.getByRole('dialog', { name: 'Adventures' })).toBeVisible()
@@ -358,7 +359,7 @@ describe('CampaignCamp waiting count', () => {
       cleanup()
       renderCamp({ waiting })
       const entry = screen.getByRole('button', { name: /Adventures\s*Map table/ })
-      expect(entry).not.toHaveTextContent('(')
+      expect(entry.querySelector('.camp-places__count')).toBeNull()
       expect(entry).not.toHaveAttribute('aria-label')
     }
   })
@@ -366,7 +367,7 @@ describe('CampaignCamp waiting count', () => {
   it('names new visions at the shrine as new, and lets any member open it', async () => {
     renderCamp({ isOwner: false, waiting: { visions: 2 } })
     const entry = screen.getByRole('button', { name: 'Visions, 2 new' })
-    expect(entry).toHaveTextContent('Visions (2)')
+    expect(entry.querySelector('.camp-places__count')).toHaveTextContent('2')
     expect(entry).toHaveTextContent('Shrine stone')
     await userEvent.setup().click(entry)
     expect(screen.getByRole('dialog', { name: 'The Maker’s Visions' })).toBeVisible()

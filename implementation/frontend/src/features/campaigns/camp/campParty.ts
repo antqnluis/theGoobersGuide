@@ -5,7 +5,6 @@ import { adventurerAppearance, type AdventurerAppearance } from './adventurerApp
 import { adventurerSize } from './adventurerSprites'
 import { decodeSprite, spriteFootprint, spriteTag } from './customSprite'
 import {
-  bedrollSeats,
   bedrolls,
   firePit,
   journalCrates,
@@ -63,7 +62,7 @@ export function spriteIdFor(look: AdventurerAppearance) {
   return `adventurer-${look.cloak}-${look.skin}-${look.headwear}-${look.pack}`
 }
 
-/** Up to ten real members around the fire, plus how many did not get a seat. */
+/** Up to ten real members on the bedrolls around the fire, plus how many did not get a seat. */
 export function partyFigures(
   roster: readonly RosterMember[],
   characterNames?: ReadonlyMap<string, string>,
@@ -73,7 +72,7 @@ export function partyFigures(
   customSprites?: ReadonlyMap<string, string>,
 ) {
   const { seated, overflow } = seatParty(roster, characterNames)
-  const figures: PartyFigure[] = seated.map(({ member, seat, label }, index) => {
+  const figures: PartyFigure[] = seated.map(({ member, seat, bedroll, label }) => {
     const look = appearances?.get(member.profile_id) ?? adventurerAppearance(member.profile_id)
     const stored = customSprites?.get(member.profile_id)
     // A stored sprite this build cannot decode falls back to the look.
@@ -88,9 +87,8 @@ export function partyFigures(
       phase: phaseFor(member.profile_id),
       x: seat.x,
       y: seat.y,
-      // The first seats sit on bedrolls, so they draw with (and, on a tie, after) the bedroll;
-      // the rest sit on bare ground behind or beside the fire.
-      depth: index < bedrollSeats ? bedrolls[index].y : seat.y,
+      // Every seat is on a bedroll, so the figure draws with (and, on a tie, after) it.
+      depth: bedroll.y,
       flip: seat.x > firePit.x,
       label,
     }
@@ -99,9 +97,6 @@ export function partyFigures(
 }
 
 export const figureSize = adventurerSize
-
-/** Where the "+N" marker stands: between the wagon and the bedroll ring, in view at rest. */
-export const overflowMarker = { x: 326, y: 250 } as const
 
 /** Name plates need this many CSS pixels per art pixel to stay legible and apart. */
 export const minNameUnit = 2

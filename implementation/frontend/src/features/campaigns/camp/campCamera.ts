@@ -2,26 +2,51 @@
 // pixels: the camera x is the panorama column at the left edge of the view, in
 // base art pixels, and is always an integer so motion snaps to the pixel grid.
 
-import { panorama, restFocusX } from './campLayout.ts'
+import { compactFocusX, panorama, restFocusX } from './campLayout.ts'
 
 /**
  * The integer scale from base art pixels to device pixels. The panorama fills
- * the view's height as closely as a whole multiple allows, capped so a narrow
- * view still shows `minVisibleWidth` base pixels; leftover height is filled
- * with sky above the ground.
+ * the view's height as closely as a whole multiple allows, capped so the view
+ * still shows `minVisible` base pixels across; leftover height is filled with
+ * sky above the ground. `minScale` keeps that cap from shrinking the art below
+ * a legible size (the height still wins over it).
  */
-export function pixelScale(deviceHeight: number, deviceWidth = Infinity) {
+export function pixelScale(
+  deviceHeight: number,
+  deviceWidth = Infinity,
+  minVisible = minVisibleWidth,
+  minScale = 1,
+) {
   const byHeight = Math.floor(deviceHeight / panorama.height)
-  const byWidth = Math.floor(deviceWidth / minVisibleWidth)
+  const byWidth = Math.max(minScale, Math.floor(deviceWidth / minVisible))
   return Math.max(1, Math.min(byHeight, byWidth))
 }
 
 /** The scale never zooms in past showing this many base pixels across. */
 export const minVisibleWidth = 280
 
-/** The camera x of the resting view, centred between the three destinations. */
+/**
+ * A wide view (the scene filling a desktop window) shows at least this much of the
+ * panorama, so every destination from the wagon to the crates is in frame at rest.
+ */
+export const wideVisibleWidth = 600
+
+/** CSS pixels per art pixel a wide view keeps, so name plates stay legible. */
+export const wideMinUnit = 2
+
+/** The scale for a measured scene: wide desktop views show the whole camp. */
+export function sceneScale(deviceHeight: number, deviceWidth: number, dpr: number, wide: boolean) {
+  if (!wide) return pixelScale(deviceHeight, deviceWidth)
+  return pixelScale(deviceHeight, deviceWidth, wideVisibleWidth, Math.ceil(wideMinUnit * dpr))
+}
+
+/**
+ * The camera x of the resting view: centred on every destination when the view holds the
+ * whole camp, and otherwise on the places every member uses (the tent to the crates, with
+ * the fire in the middle), leaving the owner's wagon to its edge pointer.
+ */
 export function restCameraX(visible: number) {
-  return cameraToPlace(restFocusX, visible)
+  return cameraToPlace(visible >= wideVisibleWidth ? restFocusX : compactFocusX, visible)
 }
 
 /** How many base pixels of the panorama the view shows across. */

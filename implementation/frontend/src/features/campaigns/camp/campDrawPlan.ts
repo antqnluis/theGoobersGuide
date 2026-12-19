@@ -3,7 +3,7 @@
 
 import { landscapeIds, sceneProps } from './campArt'
 import { layerOffset, layerOrigin, parallax, projectToDevice, type View } from './campProjection'
-import { panorama, shrineStone, shrineStoneLit } from './campLayout'
+import { bedrollsFor, panorama, shrineStone, shrineStoneLit } from './campLayout'
 import { figureSize, frameSpriteId, type PartyFigure } from './campParty'
 import type { CampKind } from './campPalette'
 
@@ -172,7 +172,9 @@ export function planScene(
     }
     if (intersects(op, view)) standing.push({ depth, op })
   }
-  for (const prop of sceneProps) {
+  // One bedroll for every seated figure (and a spare to keep the ring even).
+  const props = [...sceneProps, ...bedrollsFor(figures.length)].toSorted((a, b) => a.y - b.y)
+  for (const prop of props) {
     const id = shrineLit && prop.id === shrineStone.id ? shrineStoneLit : prop.id
     const size = sizes[id] ?? sizes[prop.id]
     if (size) stand(sizes[id] ? id : prop.id, prop, size, prop.y, prop.flip, prop.scale)

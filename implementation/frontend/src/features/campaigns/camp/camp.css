@@ -263,61 +263,30 @@
 
 .camp-name {
   position: absolute;
-  /* Neighbouring seats are at least 30 art pixels apart, so plates never overrun them. */
+  /* Neighbouring seats are at least 30 art pixels apart (or a plate's height), so plates never overrun them. */
   max-width: calc(var(--camp-unit) * 30);
   overflow: hidden;
-  border: 1px solid var(--camp-edge);
+  border: 1px solid color-mix(in srgb, var(--camp-edge) 70%, transparent);
   border-radius: 2px;
-  padding: 1px 5px;
+  padding: 0 4px;
   color: var(--camp-cream);
-  background: color-mix(in srgb, var(--camp-plate) 90%, transparent);
-  font-size: 0.75rem;
+  background: color-mix(in srgb, var(--camp-plate) 88%, transparent);
+  font-size: 0.6875rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
   transform: translate(-50%, calc(-100% - 2px));
 }
 
-/* Sheet tags on the bedrolls of shared character sheets. Real buttons, so the hit area is 44px. */
-.camp-sheets {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* A big party's plates show while the ring (or a sheet tag on it) is hovered or focused. */
+.camp-names[data-crowded] .camp-name {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
 }
 
-.camp-sheet {
-  position: absolute;
-  display: grid;
-  min-width: 44px;
-  min-height: 44px;
-  cursor: pointer;
-  place-items: center;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  pointer-events: auto;
-  transform: translate(-50%, -6px);
-}
-
-.camp-sheet__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--camp-edge);
-  border-radius: 0;
-  padding: 1px 5px;
-  color: var(--camp-cream);
-  background: var(--camp-plate);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.camp-sheet:is(:hover, :focus-visible) .camp-sheet__tag {
-  border-color: var(--camp-plate-hot-edge);
-  background: var(--camp-plate-hot);
+.camp[data-camp-highlight='party'] .camp-names[data-crowded] .camp-name {
+  opacity: 1;
 }
 
 .camp-sign {
@@ -361,18 +330,58 @@
 .camp-sign span {
   position: absolute;
   left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--camp-edge);
   border-radius: var(--radius-control);
-  padding: 6px 10px;
+  padding: 4px 9px;
   color: var(--camp-cream);
   background: var(--camp-plate);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--camp-shadow) 70%, transparent);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    translate 120ms ease-out;
+}
+
+/* A pixel tail under a plate that stands above its object, pointing down at it. */
+.camp-sign[data-plate='above'] span::after {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 5px;
+  background: var(--camp-edge);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: '';
+}
+
+.camp-sign[data-plate-align='end'][data-plate='above'] span::after {
+  left: auto;
+  right: 12px;
+}
+
+/* The members the bedrolls could not seat, counted on the Party plate. */
+.camp-sign__more {
+  border-radius: 2px;
+  padding: 0 4px;
+  color: var(--camp-night);
+  background: var(--camp-brass);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* The campfire's target overlaps the ring's: the smaller one wins the click. */
+.camp-sign[data-location='overview'] {
+  z-index: 1;
 }
 
 .camp-sign[data-plate-align='end'][data-plate='above'] span,
@@ -386,9 +395,11 @@
   bottom: calc(100% + 2px);
 }
 
+/* Level with the ring's back arc, so the Places rail laid over the scene's foot never
+   covers it. */
 .camp-sign[data-plate='left'] span {
+  top: 0;
   right: calc(100% + 4px);
-  bottom: 0;
   left: auto;
   transform: none;
 }
@@ -397,55 +408,150 @@
   top: calc(100% + 2px);
 }
 
+.camp-sign[data-plate='left'][data-tucked] span {
+  right: auto;
+  left: 0;
+}
+
+/* A small scene (a phone held sideways) wears smaller plates, so neighbours stay apart. */
+.camp-scene[data-camp-compact] .camp-sign span {
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+}
+
 .camp-sign:is(:hover, :focus-visible, [data-active]) span {
   border-color: var(--camp-plate-hot-edge);
   background: var(--camp-plate-hot);
 }
 
+.camp-sign[data-plate='above']:is(:hover, :focus-visible) span {
+  translate: 0 -2px;
+}
+
+.camp-sign:is(:hover, :focus-visible, [data-active]) span::after {
+  background: var(--camp-plate-hot-edge);
+}
+
+/* Below the scene on a phone; along the scene's bottom edge on a wide screen. */
 .camp-directory {
-  width: min(100%, 46rem);
-  margin-inline: auto;
-  padding: 14px var(--camp-gutter) 0;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  padding: 12px var(--camp-gutter) 0;
 }
 
-.camp-directory h2 {
-  margin: 0 0 4px;
-  padding-inline: 8px;
-  color: var(--camp-brass);
-  font: 600 1.2rem / 1.25 var(--font-display);
-}
-
+/* Quick navigation along the bottom of the scene: one plate rail, cut from the same dark wood and brass
+   hairline as the scene's name plates, so it reads as part of camp rather than loose text
+   over the sky. It never wraps; on a narrow screen the rail scrolls sideways within itself. */
 .camp-directory ul {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
+  border: 1px solid color-mix(in srgb, var(--camp-edge) 55%, transparent);
+  border-radius: var(--radius-control);
   padding: 0;
+  overflow-x: auto;
   list-style: none;
+  background: color-mix(in srgb, var(--camp-plate) 86%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--camp-shadow) 55%, transparent);
+  scrollbar-width: none;
 }
 
-.camp-directory li + li {
-  border-top: 1px solid color-mix(in srgb, var(--camp-edge) 32%, transparent);
+.camp-directory ul::-webkit-scrollbar {
+  display: none;
+}
+
+/* When the rail is cut off, the clipped end fades so the name reads as "scroll on". Driven by
+   the rail's own scroll, so a rail that fits has no fade, and a browser without scroll timelines
+   shows a plain clipped edge. */
+@property --camp-rail-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --camp-rail-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .camp-directory ul {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--camp-rail-fade-start),
+      #000 calc(100% - var(--camp-rail-fade-end)),
+      transparent
+    );
+    animation: camp-rail-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes camp-rail-fade {
+  0% {
+    --camp-rail-fade-start: 0px;
+    --camp-rail-fade-end: 32px;
+  }
+
+  8%,
+  92% {
+    --camp-rail-fade-start: 32px;
+    --camp-rail-fade-end: 32px;
+  }
+
+  100% {
+    --camp-rail-fade-start: 32px;
+    --camp-rail-fade-end: 0px;
+  }
+}
+
+.camp-directory li {
+  display: flex;
+  flex: none;
+}
+
+/* A brass hairline between names, inset so it does not touch the rail's edge. */
+.camp-directory li + li::before {
+  width: 1px;
+  margin-block: 12px;
+  background: color-mix(in srgb, var(--camp-edge) 40%, transparent);
+  content: '';
 }
 
 .camp-places__destination {
-  display: grid;
-  min-height: 54px;
-  width: 100%;
-  align-content: center;
-  gap: 3px;
-  padding: 5px 8px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
   color: var(--camp-cream);
-  text-align: left;
-  font-size: 0.9rem;
+  background: transparent;
+  font-size: 0.875rem;
   font-weight: 700;
-}
-
-.camp-places__destination span {
-  color: var(--camp-brass-soft);
-  font-size: 0.8rem;
-  font-weight: 400;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
 .camp-places__destination:hover {
-  background: var(--camp-hover);
+  color: var(--camp-plate-hot-edge);
+  background: var(--camp-plate-hot);
+}
+
+/* Requests waiting at a place (or new visions), on the plates' brass. */
+.camp-places__count {
+  border-radius: 2px;
+  padding: 0 5px;
+  color: var(--camp-night);
+  background: var(--camp-brass);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .workspace-page--camp
@@ -453,13 +559,18 @@
     .camp-exit,
     .workspace-account button,
     .camp-sign,
-    .camp-sheet,
-    .camp-places__destination,
     .camp-state button,
     .camp-state a
   ):focus-visible {
   outline: 3px solid var(--camp-focus);
   outline-offset: 3px;
+}
+
+/* The rail clips its overflow, so a Place's ring sits just inside the rail. */
+.workspace-page--camp .camp-places__destination:focus-visible {
+  outline: 3px solid var(--camp-focus);
+  outline-offset: -4px;
+  background: var(--camp-plate-hot);
 }
 
 /* The journal dialog. */
@@ -572,8 +683,8 @@
   font-weight: 700;
 }
 
-/* Desktop and tablet landscape: the scene fills the window, Places is a compact
-   row at the bottom left, and the journal docks opposite the place it opened. */
+/* Desktop and tablet landscape: the scene fills the window, Places is a row under the
+   title, and the journal docks opposite the place it opened. */
 @media (min-width: 900px) and (min-height: 481px) {
   .camp {
     height: 100dvh;
@@ -589,46 +700,13 @@
     height: auto;
   }
 
+  /* Laid over the foot of the scene, leaving room on the right for the dice dock. */
   .camp-directory {
     position: absolute;
-    z-index: 2;
     bottom: 18px;
     left: var(--camp-gutter);
-    width: auto;
-    margin: 0;
+    max-width: calc(100% - 2 * var(--camp-gutter) - 140px);
     padding: 0;
-  }
-
-  .camp-directory h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .camp-directory ul {
-    display: flex;
-    gap: 8px;
-  }
-
-  .camp-directory li {
-    border: 0;
-  }
-
-  .camp-directory li + li {
-    border: 0;
-  }
-
-  .camp-places__destination {
-    min-height: 48px;
-    width: auto;
-    border: 1px solid var(--camp-edge);
-    border-radius: var(--radius-control);
-    padding: 4px 12px;
-    background: color-mix(in srgb, var(--camp-surface) 85%, transparent);
   }
 
   .camp-ledger {
@@ -655,23 +733,22 @@
   }
 }
 
-/* Short landscape phones: the scene takes the height and Places becomes a rail. */
+/* Short landscape phones: the title and its Places row on top, the scene takes the rest. */
 @media (min-width: 600px) and (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .workspace-page--camp {
     --camp-header-height: 52px;
   }
 
   .camp {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.46fr);
-    align-content: start;
-    gap: 0 var(--camp-gutter);
     padding-bottom: 8px;
   }
 
   .camp__heading {
-    grid-column: 1 / -1;
     padding-block: 8px;
+  }
+
+  .camp-directory {
+    padding-top: 8px;
   }
 
   .camp__heading h1:not(.visually-hidden) {
@@ -681,11 +758,7 @@
   }
 
   .camp-scene {
-    height: max(180px, calc(100dvh - var(--camp-header-height) - 70px));
-  }
-
-  .camp-directory {
-    padding: 0 var(--camp-gutter) 0 0;
+    height: max(180px, calc(100dvh - var(--camp-header-height) - 116px));
   }
 }
 
@@ -729,6 +802,16 @@
   .camp-canvas,
   .camp-ledger[open] {
     animation: none;
+  }
+
+  .camp-sign span,
+  .camp-names[data-crowded] .camp-name,
+  .camp-places__destination {
+    transition: none;
+  }
+
+  .camp-sign[data-plate='above']:is(:hover, :focus-visible) span {
+    translate: none;
   }
 }
 

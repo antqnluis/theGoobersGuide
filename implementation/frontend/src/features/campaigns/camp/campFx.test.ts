@@ -11,6 +11,8 @@ import {
   particles,
   skyFxBottom,
   smoke,
+  smokePuff,
+  sparkColumn,
   twinkles,
   type FxArea,
   type FxRect,
@@ -158,5 +160,32 @@ describe('sky', () => {
       expect(masterFixed.fire.concat(masterFixed.star)).toContain(rect.color)
     }
     expect(JSON.stringify(hearth(0))).not.toBe(JSON.stringify(hearth(9)))
+  })
+})
+
+describe('the fire answering a roll', () => {
+  it('throws a column of sparks above the embers on a natural 20, then nothing', () => {
+    const mid = sparkColumn(500)
+    expect(mid.length).toBeGreaterThan(8)
+    expect(mid.every(({ y }) => y < flameBase.y)).toBe(true)
+    expect(Math.min(...mid.map(({ y }) => y))).toBeLessThan(flameBase.y - 30)
+    expect(mid.every(({ x, y }) => Number.isInteger(x) && Number.isInteger(y))).toBe(true)
+    expect(sparkColumn(2000)).toEqual([])
+    expect(sparkColumn(500)).toEqual(mid)
+  })
+
+  it('coughs a puff of smoke on a natural 1 that rises and spreads', () => {
+    const early = smokePuff(300)
+    const late = smokePuff(900)
+    expect(early.length).toBeGreaterThan(0)
+    expect(Math.max(...late.map(({ w }) => w))).toBeGreaterThan(
+      Math.min(...early.map(({ w }) => w)),
+    )
+    expect(smokePuff(2000)).toEqual([])
+  })
+
+  it('keeps the light and a single ember while the fire is guttered', () => {
+    expect(embers(0, -0.75).length).toBeGreaterThanOrEqual(1)
+    expect(firelight(0, -0.75).every(({ alpha }) => (alpha ?? 1) > 0)).toBe(true)
   })
 })

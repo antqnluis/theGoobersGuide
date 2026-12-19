@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bedrollSeats,
+  bedrollRing,
   bedrolls,
   firePit,
   journalCrates,
@@ -108,17 +108,19 @@ describe('partyFigures', () => {
     expect(figures.some(({ flip }) => !flip)).toBe(true)
   })
 
-  it('draws figures on bedrolls after them and the rest at their own depth', () => {
+  it('seats every figure on a bedroll and draws it after that bedroll', () => {
     const { figures } = partyFigures(Array.from({ length: 10 }, (_, index) => member(index)))
-    figures.slice(0, bedrollSeats).forEach((figure, index) => {
-      expect(figure.depth).toBe(bedrolls[index].y)
+    figures.forEach((figure, index) => {
+      expect(figure.depth).toBe(bedrollRing[index].y)
+      // Within the bedroll's 43 px body.
+      expect(Math.abs(figure.x - bedrollRing[index].x)).toBeLessThan(21)
+      expect(figure.y).toBeLessThan(bedrollRing[index].y)
     })
-    for (const figure of figures.slice(bedrollSeats)) expect(figure.depth).toBe(figure.y)
   })
 
-  it('keeps every seat clear of the fire pit so nobody is hidden behind it', () => {
+  it('keeps every seat behind the fire clear of the pit so nobody is hidden by it', () => {
     const pitHalf = 28
-    for (const seat of partySeats.slice(bedrollSeats)) {
+    for (const seat of partySeats.filter(({ y }) => y < firePit.y)) {
       expect(Math.abs(seat.x - firePit.x) - 8).toBeGreaterThanOrEqual(pitHalf)
     }
   })

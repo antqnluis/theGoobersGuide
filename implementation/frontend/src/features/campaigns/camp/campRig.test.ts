@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CampRig, fxFps, landfallDuration, type RigClock, type RigFrame } from './campRig'
+import {
+  CampRig,
+  answerDuration,
+  fxFps,
+  gutterAt,
+  landfallDuration,
+  roarAt,
+  type RigClock,
+  type RigFrame,
+} from './campRig'
 
 /** A clock the test steps by hand: requested callbacks run only on `advance`. */
 function fakeClock() {
@@ -240,5 +249,63 @@ describe('CampRig landfall', () => {
     rig.beginLandfall()
     rig.armLandfall()
     expect(rig.landfallState).toBe('playing')
+  })
+})
+
+describe('CampRig answering a roll', () => {
+  it('roars on a natural 20: the flare catches at once, then dies back', () => {
+    const { fake, rig, frames } = setup()
+    rig.answer('roar')
+    fake.advance(200)
+    const peak = frames.at(-1)!
+    expect(peak.flare).toBeGreaterThan(0.8)
+    expect(peak.gutter).toBe(0)
+    expect(peak.answer?.kind).toBe('roar')
+    fake.advance(answerDuration.roar)
+    const after = rig.frame()
+    expect(after.flare).toBe(0)
+    expect(after.answer).toBeNull()
+  })
+
+  it('gutters on a natural 1, then the fire catches again', () => {
+    const { fake, rig, frames } = setup()
+    rig.answer('gutter')
+    fake.advance(300)
+    expect(frames.at(-1)!.gutter).toBe(1)
+    expect(frames.at(-1)!.flare).toBe(0)
+    fake.advance(answerDuration.gutter)
+    expect(rig.frame().gutter).toBe(0)
+  })
+
+  it('a new answer replaces one still playing', () => {
+    const { fake, rig } = setup()
+    rig.answer('gutter')
+    fake.advance(200)
+    rig.answer('roar')
+    fake.advance(100)
+    const frame = rig.frame()
+    expect(frame.answer?.kind).toBe('roar')
+    expect(frame.gutter).toBe(0)
+  })
+
+  it('holds still under reduced motion', () => {
+    const { fake, rig } = setup({ reduced: true })
+    rig.answer('roar')
+    fake.advance(200)
+    const frame = rig.frame()
+    expect(frame.flare).toBe(0)
+    expect(frame.answer).toBeNull()
+  })
+
+  it('shapes each answer within 0 to 1 and ends at rest', () => {
+    for (let age = 0; age <= 1500; age += 10) {
+      expect(roarAt(age)).toBeGreaterThanOrEqual(0)
+      expect(roarAt(age)).toBeLessThanOrEqual(1)
+      expect(gutterAt(age)).toBeGreaterThanOrEqual(0)
+      expect(gutterAt(age)).toBeLessThanOrEqual(1)
+    }
+    expect(roarAt(140)).toBe(1)
+    expect(roarAt(answerDuration.roar)).toBe(0)
+    expect(gutterAt(answerDuration.gutter)).toBe(0)
   })
 })

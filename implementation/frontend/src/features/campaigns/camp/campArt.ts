@@ -33,7 +33,10 @@ export function landscapeIds(kind: CampKind) {
     : { ridge: `ridge-${kind}`, mid: `mid-${kind}`, ground: `ground-${kind}` }
 }
 
-/** Props drawn between the ground and the foreground, back to front. */
+/**
+ * Props drawn between the ground and the foreground, back to front. The bedrolls are not
+ * among them: the ring grows with the party, so the draw plan lays it out per frame.
+ */
 export const sceneProps = [
   wagon,
   tent,
@@ -43,7 +46,6 @@ export const sceneProps = [
   ...dormantProps,
   waystone,
   firePit,
-  ...bedrolls,
 ].toSorted((a, b) => a.y - b.y)
 
 /** Every image one world needs. */
@@ -56,6 +58,7 @@ export function assetIdsFor(kind: CampKind) {
     ground,
     'foreground',
     ...sceneProps.map(({ id }) => id),
+    ...new Set(bedrolls.map(({ id }) => id)),
     shrineStoneLit,
   ]
 }

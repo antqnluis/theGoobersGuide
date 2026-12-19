@@ -18,6 +18,8 @@ import {
   shrineGlow,
   skyFxBottom,
   smoke,
+  smokePuff,
+  sparkColumn,
   twinkles,
   type FxArea,
   type FxRect,
@@ -288,11 +290,15 @@ export default function CampLandscape({
 
       fillRects(fxContext, twinkles(frame.tick, skyArea), sky)
       fillRects(fxContext, hearth(frame.tick), sky)
-      fillRects(fxContext, firelight(frame.tick, frame.flare, lift), ground)
+      // A natural 1 sinks the fire below its resting height, so the heat can go negative.
+      const heat = frame.flare - frame.gutter * 0.75
+      fillRects(fxContext, firelight(frame.tick, heat, lift), ground)
       fillRects(fxContext, particles(world.kind, frame.tick, area), ground)
       fillRects(fxContext, smoke(frame.tick), ground)
-      fillRects(fxContext, flame(frame.tick, frame.flare, lift), ground)
-      fillRects(fxContext, embers(frame.tick, frame.flare), ground)
+      if (frame.answer?.kind === 'gutter') fillRects(fxContext, smokePuff(frame.answer.age), ground)
+      fillRects(fxContext, flame(frame.tick, heat, lift), ground)
+      fillRects(fxContext, embers(frame.tick, heat), ground)
+      if (frame.answer?.kind === 'roar') fillRects(fxContext, sparkColumn(frame.answer.age), ground)
       if (shrineLit) fillRects(fxContext, shrineGlow(frame.tick, settled), ground)
     }
 
@@ -317,8 +323,15 @@ export default function CampLandscape({
       lightContext.fillStyle = ambientColour(frame.time - arrivedAt, settled)
       lightContext.fillRect(0, 0, light.width, light.height)
 
-      const level = settled ? flickerLevels - 1 : flickerLevel(frame.tick)
-      const swell = 1 + frame.flare * 0.18
+      // A roar holds the pool at its brightest; a gutter drops it to its dimmest.
+      const level = settled
+        ? flickerLevels - 1
+        : frame.gutter > 0.4
+          ? 0
+          : frame.flare > 0.5
+            ? flickerLevels - 1
+            : flickerLevel(frame.tick)
+      const swell = 1 + frame.flare * 0.18 - frame.gutter * 0.14
       hearthListener.current?.(hearthGlow(level, frame.flare, settled))
       const pool = pools[level]
       const centre = projectToDevice(lightCentre, scene)
@@ -326,8 +339,12 @@ export default function CampLandscape({
       const h = pool.height * scale * swell
       lightContext.drawImage(pool, centre.x - w / 2, centre.y - h / 2, w, h)
       glowContext.clearRect(0, 0, glow.width, glow.height)
-      glowContext.globalAlpha =
-        glowStrength * (0.8 + 0.2 * (level / (flickerLevels - 1))) + frame.flare * 0.2
+      glowContext.globalAlpha = Math.max(
+        0,
+        glowStrength * (0.8 + 0.2 * (level / (flickerLevels - 1))) +
+          frame.flare * 0.2 -
+          frame.gutter * 0.18,
+      )
       glowContext.drawImage(glows[level], centre.x - w / 2, centre.y - h / 2, w, h)
       glowContext.globalAlpha = 1
 

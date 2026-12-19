@@ -41,8 +41,12 @@ export type RigFrame = {
   time: number
   /** The sprite clock: steps `fxFps` times a second. */
   tick: number
-  /** How strongly the fire flares, 0 to 1, for the end of the landfall. */
+  /** How strongly the fire flares, 0 to 1: the end of the landfall, or a natural 20's roar. */
   flare: number
+  /** How far the fire has guttered after a natural 1, 0 to 1. */
+  gutter: number
+  /** Milliseconds since the fire last answered a roll, while it still is; else null. */
+  answer: { kind: FireAnswer; age: number } | null
   /** Whether the camera x or y changed since the previous frame. */
   moved: boolean
   animating: boolean
@@ -60,6 +64,28 @@ const flareStart = 0.7
 /** The time the party's breathing frame changes, in milliseconds. */
 export const breathMs = 500
 
+/** How the fire answers a roll at the table: a natural 20 roars, a natural 1 gutters. */
+export type FireAnswer = 'roar' | 'gutter'
+
+/** How long each answer lasts, in milliseconds. */
+export const answerDuration: Record<FireAnswer, number> = { roar: 1400, gutter: 1300 }
+
+/** A roar catches in 140ms, then dies back to the resting fire. */
+export function roarAt(age: number) {
+  if (age < 0 || age >= answerDuration.roar) return 0
+  if (age < 140) return age / 140
+  return (1 - (age - 140) / (answerDuration.roar - 140)) ** 2
+}
+
+/** A gutter drops in 120ms, holds low, then the fire catches again. */
+export function gutterAt(age: number) {
+  if (age < 0 || age >= answerDuration.gutter) return 0
+  if (age < 120) return age / 120
+  if (age < 420) return 1
+  const t = (age - 420) / (answerDuration.gutter - 420)
+  return 1 - t * t * (3 - 2 * t)
+}
+
 export class CampRig {
   cameraX = 0
   cameraY = 0
@@ -68,6 +94,7 @@ export class CampRig {
   private pan: Pan | null = null
   private landfall: { state: LandfallState; start: number; duration: number } | null = null
   private flareUntil = 0
+  private fireAnswer: { kind: FireAnswer; start: number } | null = null
   private reduced: boolean
   private hidden = false
   private panelOpen = false
@@ -188,6 +215,16 @@ export class CampRig {
     this.panelOpen = open
   }
 
+  /**
+   * The fire answers a roll at the table. A new answer replaces one still playing. Under
+   * reduced motion the fire holds still, so it does not answer (the dice tray still says it).
+   */
+  answer(kind: FireAnswer) {
+    if (this.reduced) return
+    this.fireAnswer = { kind, start: this.clock.now() }
+    this.ensureRunning()
+  }
+
   /** Receives frames; the first subscriber starts the loop. Returns the unsubscribe. */
   subscribe(listener: (frame: RigFrame) => void) {
     this.listeners.add(listener)
@@ -282,11 +319,29 @@ export class CampRig {
       cameraY: this.cameraY,
       time: this.reduced ? 0 : now,
       tick: this.reduced ? 0 : Math.floor((now * fxFps) / 1000),
-      flare: this.reduced ? 0 : this.flareAt(now),
+      flare: this.reduced ? 0 : Math.max(this.flareAt(now), this.answerLevel(now, 'roar')),
+      gutter: this.reduced ? 0 : this.answerLevel(now, 'gutter'),
+      answer: this.reduced ? null : this.answerAt(now),
       moved,
       animating: this.animating,
       landfall: this.landfall?.state ?? null,
     }
+  }
+
+  private answerAt(now: number) {
+    if (!this.fireAnswer) return null
+    const age = now - this.fireAnswer.start
+    if (age >= answerDuration[this.fireAnswer.kind]) {
+      this.fireAnswer = null
+      return null
+    }
+    return { kind: this.fireAnswer.kind, age: Math.max(0, age) }
+  }
+
+  private answerLevel(now: number, kind: FireAnswer) {
+    const answer = this.answerAt(now)
+    if (answer?.kind !== kind) return 0
+    return kind === 'roar' ? roarAt(answer.age) : gutterAt(answer.age)
   }
 
   private flareAt(now: number) {

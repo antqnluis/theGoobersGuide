@@ -11,10 +11,12 @@ import {
   pixelScale,
   restCameraX,
   retarget,
+  sceneScale,
   startPan,
   visibleWidth,
+  wideVisibleWidth,
 } from './campCamera'
-import { campLocations, panorama } from './campLayout'
+import { campLocations, compactFocusX, panorama, restFocusX } from './campLayout'
 
 // [css width, css height, device pixel ratio] for every viewport the plan names.
 const viewports = [
@@ -41,6 +43,30 @@ describe('pixelScale and visibleWidth', () => {
     expect(pixelScale(2048, 1536)).toBe(5)
     expect(pixelScale(1338, 1125)).toBe(4)
     expect(pixelScale(1080, 1920)).toBe(4)
+  })
+
+  it('shows the whole camp on a wide desktop view, but never below two CSS pixels per art pixel', () => {
+    // 1440 x 900 on a retina screen: 720 art pixels across instead of 480.
+    expect(sceneScale(1800, 2880, 2, true)).toBe(4)
+    expect(sceneScale(1800, 2880, 2, false)).toBe(6)
+    // 1024 x 700 at 1x: the cap would drop to 1, so it holds at 2 (512 across).
+    expect(sceneScale(700, 1024, 1, true)).toBe(2)
+    for (const [width, height, dpr] of [
+      [1211, 908, 2],
+      [1440, 900, 1],
+      [1920, 1080, 1],
+      [1920, 1080, 2],
+      [2560, 1440, 1],
+    ] as const) {
+      const visible = visibleWidth(width * dpr, sceneScale(height * dpr, width * dpr, dpr, true))
+      expect(visible).toBeGreaterThanOrEqual(wideVisibleWidth)
+    }
+  })
+
+  it('rests on the members’ places when the view is too narrow for the whole camp', () => {
+    expect(restCameraX(281)).toBe(cameraToPlace(compactFocusX, 281))
+    expect(restCameraX(512)).toBe(cameraToPlace(compactFocusX, 512))
+    expect(restCameraX(605)).toBe(cameraToPlace(restFocusX, 605))
   })
 
   it('reports the base pixels visible across the view', () => {

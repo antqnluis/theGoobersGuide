@@ -23,10 +23,7 @@ import {
   type RosterMember,
 } from './camp/campLayout'
 import type { AdventurerAppearance } from './camp/adventurerAppearance'
-import { figureSize, minNameUnit, overflowMarker, partyFigures } from './camp/campParty'
-import { sharedSheetMarkers, type SheetMarker } from './camp/campSheets'
-import { CampSheetMarkers } from './camp/CampSheetMarkers'
-import type { CharacterSummary } from '../characters/characterTypes'
+import { figureSize, minNameUnit, partyFigures } from './camp/campParty'
 import {
   cameraToFrame,
   cameraToPlace,
@@ -41,7 +38,8 @@ import { useCampRig } from './camp/useCampRig'
 import { useCampView, type CampMeasure } from './camp/useCampView'
 import { hearthStrength } from './camp/hearthLight'
 import { useDestinationDialog } from './camp/useDestinationDialog'
-import { useDiceHost } from '../dice/useDice'
+import { useDice, useDiceHost } from '../dice/useDice'
+import { naturalOutcome } from '../dice/diceRules'
 import { CampSettings } from './camp/CampSettings'
 import type { CampBackground } from './camp/campBackground'
 import { ToastRegion } from './camp/CampToasts'
@@ -59,6 +57,11 @@ const closePanMs = 300
 const wheelPanMs = 160
 /** A drag must travel this many CSS pixels before it pans instead of clicking. */
 const dragThreshold = 6
+/** A roll older than this when it reaches the camp (a reconnect catching up) does not stir the fire. */
+const freshRollMs = 4000
+
+/** Past this many seated, name plates show only while the bedroll ring is pointed at. */
+const crowdedParty = 6
 
 /** Reports a failed chunk or render so the camp falls back to its gradient. */
 class SceneBoundary extends Component<
@@ -101,8 +104,6 @@ export function CampaignCamp({
   characterNames,
   appearances,
   customSprites,
-  partyCharacters,
-  onOpenSheet,
   landfallKey,
   isOwner,
   isDeleting,
@@ -144,13 +145,6 @@ export function CampaignCamp({
   /** Sprites players uploaded, by profile id; they replace the look at the fire. */
   customSprites?: ReadonlyMap<string, string>
   /**
-   * Every character this member may see (already limited by row-level security). A seated
-   * player whose party character has shared their sheet wears a "Sheet" tag on their bedroll.
-   */
-  partyCharacters?: readonly CharacterSummary[]
-  /** Opens a shared sheet in the Party journal; called just before the journal opens. */
-  onOpenSheet?: (characterId: string) => void
-  /**
    * Set only for a fresh arrival from the galaxy: the history entry's key, so the
    * landfall descent plays once for that arrival and never again.
    */
@@ -189,6 +183,18 @@ export function CampaignCamp({
   const sceneRef = useRef<HTMLDivElement>(null)
   const measure = useCampView(sceneRef)
   const rig = useCampRig(landfallKey)
+
+  // The fire answers the table: anyone's natural 20 makes it roar, a natural 1 makes it
+  // gutter. Only rolls that land while the camp is open count, not the one already shown.
+  const { latest } = useDice()
+  const answeredSeq = useRef(latest?.seq ?? 0)
+  useEffect(() => {
+    if (!latest || latest.seq <= answeredSeq.current) return
+    answeredSeq.current = latest.seq
+    if (Date.now() - latest.at > freshRollMs) return
+    const natural = naturalOutcome(latest.roll)
+    if (natural) rig.answer(natural === 'natural-20' ? 'roar' : 'gutter')
+  }, [latest, rig])
   const measureRef = useRef<CampMeasure | null>(null)
   useLayoutEffect(() => {
     measureRef.current = measure
@@ -277,10 +283,6 @@ export function CampaignCamp({
     () => partyFigures(roster, characterNames, appearances, customSprites),
     [roster, characterNames, appearances, customSprites],
   )
-  const sheetMarkers = useMemo(
-    () => sharedSheetMarkers(figures, partyCharacters ?? []),
-    [figures, partyCharacters],
-  )
   const highlight = hovered ?? focused ?? active?.id ?? null
   const onReady = useCallback(() => setReady(true), [])
   const onFail = useCallback(() => setArtFailed(true), [])
@@ -310,6 +312,12 @@ export function CampaignCamp({
       sign.style.height = `${rect.height}px`
       // Off-frame buttons leave the tab order and the click targets.
       sign.style.visibility = isInFrame(rect, viewport) ? 'visible' : 'hidden'
+      // A plate beside the object's left edge moves inside it when it would leave the frame.
+      const tucked = location.plate === 'left' && rect.left < 90
+      if ((sign.dataset.tucked === '') !== tucked) {
+        if (tucked) sign.dataset.tucked = ''
+        else delete sign.dataset.tucked
+      }
     }
     const stone = scene.querySelector<HTMLElement>('[data-camp-waystone]')
     if (stone) {
@@ -331,19 +339,6 @@ export function CampaignCamp({
       const foot = projectToDevice({ x, y }, view)
       plate.style.left = `${foot.x / current.dpr}px`
       plate.style.top = `${(foot.y - height * view.scale) / current.dpr}px`
-    }
-    for (const tag of scene.querySelectorAll<HTMLElement>('[data-camp-sheet-at]')) {
-      const [x, y] = (tag.dataset.campSheetAt ?? '').split(',').map(Number)
-      const foot = projectToDevice({ x, y }, view)
-      const left = foot.x / current.dpr
-      const top = foot.y / current.dpr
-      tag.style.left = `${left}px`
-      tag.style.top = `${top}px`
-      // A tag whose bedroll is off-frame leaves the tab order and the click targets.
-      tag.style.visibility =
-        left >= 0 && left <= viewport.width && top >= 0 && top <= viewport.height
-          ? 'visible'
-          : 'hidden'
     }
   }, [])
 
@@ -545,8 +540,9 @@ export function CampaignCamp({
           }}
         >
           {location.label}
-          {waitingHere > 0 && ` (${waitingHere})`}
-          <span>{location.place}</span>
+          {waitingHere > 0 && <b className="camp-places__count"> {waitingHere}</b>}
+          {/* Part of the accessible name ("Adventures Map table"); the scene shows the object. */}
+          <span className="visually-hidden">{location.place}</span>
         </button>
       </li>
     )
@@ -568,22 +564,17 @@ export function CampaignCamp({
         type="button"
         {...attention(location.id)}
       >
-        <span>{location.label}</span>
+        <span>
+          {location.label}
+          {/* More members than bedrolls: the plate counts the rest (the Party page lists them). */}
+          {location.id === 'party' && overflow > 0 && (
+            <small aria-hidden="true" className="camp-sign__more">
+              +{overflow}
+            </small>
+          )}
+        </span>
       </button>
     )
-  }
-
-  /** Opens the Party journal on a shared sheet from its tag on the bedroll. */
-  function openSheet(marker: SheetMarker, opener: HTMLButtonElement) {
-    const party = campLocations.find(({ id }) => id === 'party')
-    if (!party) return
-    onOpenSheet?.(marker.characterId)
-    open(party, opener)
-  }
-
-  /** Tags need the same room as the name plates: at a smaller scale they would overlap. */
-  function sheetsVisible() {
-    return measure !== null && measure.view.scale / measure.dpr >= minNameUnit
   }
 
   /** Name plates above each seated adventurer; decoration, since Party lists everyone. */
@@ -613,10 +604,11 @@ export function CampaignCamp({
       <div
         aria-hidden="true"
         className="camp-names"
+        // A big party's plates would wall off the ring: they show while it is pointed at.
+        data-crowded={figures.length > crowdedParty || undefined}
         style={{ '--camp-unit': `${unit}px` } as CSSProperties}
       >
         {figures.map((figure) => plate(figure.id, figure, figure.label, undefined, figure.size))}
-        {overflow > 0 && plate('overflow', overflowMarker, `+${overflow}`, 'overflow')}
       </div>
     )
   }
@@ -626,6 +618,7 @@ export function CampaignCamp({
       aria-labelledby="campaign-workspace-heading"
       className="camp"
       data-art-failed={artFailed || undefined}
+      data-camp-highlight={highlight ?? undefined}
       data-camp-ready={ready || undefined}
       data-camp-state={active?.id ?? 'idle'}
       data-camp-world={world.kind}
@@ -645,7 +638,13 @@ export function CampaignCamp({
         </p>
       </div>
 
-      <div className="camp-scene" ref={sceneRef} style={sceneStyle}>
+      <div
+        className="camp-scene"
+        // Too small a scene for full-size plates (a phone held sideways): they shrink.
+        data-camp-compact={(measure && measure.view.scale / measure.dpr < minNameUnit) || undefined}
+        ref={sceneRef}
+        style={sceneStyle}
+      >
         {!artFailed && measure && (
           <SceneBoundary onFailure={onFail}>
             <Suspense fallback={null}>
@@ -665,13 +664,6 @@ export function CampaignCamp({
           </SceneBoundary>
         )}
         {!artFailed && ready && names()}
-        {!artFailed && ready && sheetsVisible() && (
-          <CampSheetMarkers
-            attention={attention('party')}
-            markers={sheetMarkers}
-            onOpen={openSheet}
-          />
-        )}
         {!artFailed && ready && available.map(sign)}
         {/* A pointer shortcut only: "Back to campaigns" in the header is the accessible route. */}
         {!artFailed && ready && (
@@ -688,8 +680,12 @@ export function CampaignCamp({
         )}
       </div>
 
+      {/* Quick navigation along the bottom of the scene: every place by name. Hovering a row
+          outlines its object in the scene, and focusing one pans the camera to it. */}
       <nav aria-labelledby="camp-places-heading" className="camp-directory">
-        <h2 id="camp-places-heading">Places</h2>
+        <h2 className="visually-hidden" id="camp-places-heading">
+          Places
+        </h2>
         <ul aria-label="Camp places">{placeItems}</ul>
       </nav>
 
