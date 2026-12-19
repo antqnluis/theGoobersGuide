@@ -305,3 +305,34 @@ input {
       color 140ms ease-out;
   }
 }
+
+.app-error p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.app-error h1:focus {
+  outline: none;
+}
+
+.app-error__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: center;
+  margin-top: 26px;
+}
+
+.app-error__details {
+  margin-top: 28px;
+  color: var(--color-ink-soft);
+  font-size: 0.85rem;
+}
+
+.app-error__details pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+}

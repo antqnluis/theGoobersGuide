@@ -1,0 +1,49 @@
+name: CI
+
+# Checks every push to main and every pull request before it can be trusted on the live site.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend lint, build, and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: implementation/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: implementation/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      # Type-checks the whole project (tsc -b) before bundling. No Supabase settings are given:
+      # the build must not depend on them, the way the live site gets them only from Vercel.
+      - name: Type-check and build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
