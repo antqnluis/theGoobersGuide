@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { ConflictError, errorCopy, hasErrorCode } from '../../lib/rpcErrors'
 import { portraitExtension } from '../characters/characterValidation'
 import type { Npc, NpcCreateValues, NpcSummary, NpcValues, NpcVisibility } from './npcTypes'
 
@@ -8,13 +8,10 @@ const summaryFields =
 const npcFields = `${summaryFields},body`
 
 /** A save that matched no row because the NPC changed since it was read; carries the latest. */
-export class NpcConflictError extends Error {
-  readonly latest: Npc
-
+export class NpcConflictError extends ConflictError<Npc> {
   constructor(latest: Npc) {
-    super('npc_conflict')
+    super('npc_conflict', latest)
     this.name = 'NpcConflictError'
-    this.latest = latest
   }
 }
 
@@ -200,10 +197,7 @@ const npcErrors: Record<string, string> = {
 }
 
 /** Safe copy for an NPC failure; anything unknown gets the caller's fallback. */
-export function npcError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(npcErrors, message) ? npcErrors[message] : fallback
-}
+export const npcError = errorCopy(npcErrors)
 
 export function isNpcConflict(error: unknown): error is NpcConflictError {
   return error instanceof NpcConflictError
@@ -211,6 +205,5 @@ export function isNpcConflict(error: unknown): error is NpcConflictError {
 
 /** The NPC was deleted, made private, or the member left: its text can no longer be saved. */
 export function isNpcUnavailable(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'npc_unavailable' || message === 'npc_campaign_unavailable'
+  return hasErrorCode(error, 'npc_unavailable', 'npc_campaign_unavailable')
 }

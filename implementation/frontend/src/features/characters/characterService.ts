@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../types/database'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { errorCopy, hasErrorCode, readErrorMessage } from '../../lib/rpcErrors'
 import type {
   CharacterDetails,
   CharacterSheet,
@@ -293,15 +293,11 @@ const characterErrors: Record<string, string> = {
 }
 
 /** Safe copy for a character failure; anything unknown gets the caller's fallback. */
-export function characterError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(characterErrors, message) ? characterErrors[message] : fallback
-}
+export const characterError = errorCopy(characterErrors)
 
 /** True when the character or its campaign is gone for this account. */
 export function isCharacterUnavailable(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'character_unavailable' || message === 'character_campaign_unavailable'
+  return hasErrorCode(error, 'character_unavailable', 'character_campaign_unavailable')
 }
 
 export function isSheetConflict(error: unknown) {

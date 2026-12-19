@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Json } from '../../types/database'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { readErrorMessage } from '../../lib/rpcErrors'
 import type { ItemRarity } from '../characters/characterTypes'
 import type {
   CampaignLibraryLink,

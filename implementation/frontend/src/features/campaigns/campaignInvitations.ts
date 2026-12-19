@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { readErrorMessage } from './rpcErrors'
+import { errorCopy, readErrorMessage } from '../../lib/rpcErrors'
 
 type IncomingInvitation = {
   id: string
@@ -73,7 +73,4 @@ export function isInvitationUnavailable(error: unknown) {
   return readErrorMessage(error) === 'campaign_invitation_unavailable'
 }
 
-export function campaignInvitationError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(invitationErrors, message) ? invitationErrors[message] : fallback
-}
+export const campaignInvitationError = errorCopy(invitationErrors)

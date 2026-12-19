@@ -15,7 +15,7 @@ import {
 import { adventuresPrefix } from '../adventures/adventureQueries'
 import { notesPrefix } from '../notes/noteQueries'
 import { galaxyPlanetsOptions } from './galaxyPlanets'
-import { readErrorMessage } from './rpcErrors'
+import { readErrorMessage } from '../../lib/rpcErrors'
 
 export type MembershipAction = 'leave' | 'remove' | 'transfer'
 

@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { ConflictError, errorCopy, hasErrorCode, readErrorMessage } from '../../lib/rpcErrors'
 import type {
   Adventure,
   AdventureCreateValues,
@@ -26,13 +26,10 @@ const listSelect = `${summaryFields},participants:adventure_participants(id,char
 const detailSelect = `${adventureFields},participants:adventure_participants(${participantFields}),objectives:adventure_objectives(${objectiveFields}),updates:adventure_updates(${updateFields})`
 
 /** A save that matched no row because the adventure changed since it was read; carries the latest. */
-export class AdventureConflictError extends Error {
-  readonly latest: AdventureDetail
-
+export class AdventureConflictError extends ConflictError<AdventureDetail> {
   constructor(latest: AdventureDetail) {
-    super('adventure_conflict')
+    super('adventure_conflict', latest)
     this.name = 'AdventureConflictError'
-    this.latest = latest
   }
 }
 
@@ -339,10 +336,7 @@ export function inviteError(error: unknown, fallback: string) {
 }
 
 /** Safe copy for an adventure failure; anything unknown gets the caller's fallback. */
-export function adventureError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(adventureErrors, message) ? adventureErrors[message] : fallback
-}
+export const adventureError = errorCopy(adventureErrors)
 
 export function isAdventureConflict(error: unknown): error is AdventureConflictError {
   return error instanceof AdventureConflictError
@@ -350,14 +344,10 @@ export function isAdventureConflict(error: unknown): error is AdventureConflictE
 
 /** An invitation or proposal changed under the writer: the surface refreshes and shows the copy. */
 export function isCollaborationStale(error: unknown) {
-  const message = readErrorMessage(error)
-  return (
-    message === 'adventure_proposal_unavailable' || message === 'adventure_invitation_unavailable'
-  )
+  return hasErrorCode(error, 'adventure_proposal_unavailable', 'adventure_invitation_unavailable')
 }
 
 /** The adventure is archived, deleted, or the member left: its text can no longer be saved. */
 export function isAdventureUnavailable(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'adventure_unavailable' || message === 'adventure_campaign_unavailable'
+  return hasErrorCode(error, 'adventure_unavailable', 'adventure_campaign_unavailable')
 }

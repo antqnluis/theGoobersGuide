@@ -4,7 +4,7 @@
 
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
-import { readErrorMessage } from '../rpcErrors'
+import { errorCopy } from '../../../lib/rpcErrors'
 import {
   cloakCount,
   headwear,
@@ -99,7 +99,4 @@ const appearanceErrors: Record<string, string> = {
   appearance_invalid: 'Choose a cloak, skin, headwear, and pack from the lists.',
 }
 
-export function appearanceError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(appearanceErrors, message) ? appearanceErrors[message] : fallback
-}
+export const appearanceError = errorCopy(appearanceErrors)

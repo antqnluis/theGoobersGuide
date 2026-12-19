@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Json } from '../../types/database'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { errorCopy, hasErrorCode, readErrorMessage } from '../../lib/rpcErrors'
 import { adventureError, getAdventure } from './adventureService'
 import type { AdventureDetail, AdventureType } from './adventureTypes'
 import type { HandoffExpected, HandoffRpcChanges } from './handoffChanges'
@@ -120,12 +120,9 @@ const handoffErrors: Record<string, string> = {
 }
 
 /** Safe copy for a handoff failure; the adventure's own rules keep their copy, others the fallback. */
-export function handoffError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(handoffErrors, message)
-    ? handoffErrors[message]
-    : adventureError(error, fallback)
-}
+export const handoffError = errorCopy(handoffErrors, (error, fallback) =>
+  adventureError(error, fallback),
+)
 
 export function isHandoffConflict(error: unknown) {
   return readErrorMessage(error) === 'handoff_conflict'
@@ -133,6 +130,5 @@ export function isHandoffConflict(error: unknown) {
 
 /** The adventure was archived, deleted, or the member left: nothing more can be applied to it. */
 export function isHandoffTargetUnavailable(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'adventure_unavailable' || message === 'adventure_archived'
+  return hasErrorCode(error, 'adventure_unavailable', 'adventure_archived')
 }

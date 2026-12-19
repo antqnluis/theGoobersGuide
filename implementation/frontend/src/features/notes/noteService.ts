@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { ConflictError, errorCopy, hasErrorCode } from '../../lib/rpcErrors'
 import type { Note, NoteCreateValues, NoteSummary, NoteValues, NoteVisibility } from './noteTypes'
 
 const summaryFields =
@@ -7,13 +7,10 @@ const summaryFields =
 const noteFields = `${summaryFields},body`
 
 /** A save that matched no row because the note changed since it was read; carries the latest. */
-export class NoteConflictError extends Error {
-  readonly latest: Note
-
+export class NoteConflictError extends ConflictError<Note> {
   constructor(latest: Note) {
-    super('note_conflict')
+    super('note_conflict', latest)
     this.name = 'NoteConflictError'
-    this.latest = latest
   }
 }
 
@@ -128,10 +125,7 @@ const noteErrors: Record<string, string> = {
 }
 
 /** Safe copy for a note failure; anything unknown gets the caller's fallback. */
-export function noteError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(noteErrors, message) ? noteErrors[message] : fallback
-}
+export const noteError = errorCopy(noteErrors)
 
 export function isNoteConflict(error: unknown): error is NoteConflictError {
   return error instanceof NoteConflictError
@@ -139,6 +133,5 @@ export function isNoteConflict(error: unknown): error is NoteConflictError {
 
 /** The note was deleted, made private, or the member left: its text can no longer be saved. */
 export function isNoteUnavailable(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'note_unavailable' || message === 'note_campaign_unavailable'
+  return hasErrorCode(error, 'note_unavailable', 'note_campaign_unavailable')
 }

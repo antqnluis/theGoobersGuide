@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../types/database'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { errorCopy, hasErrorCode } from '../../lib/rpcErrors'
 import { characterError } from './characterService'
 import { toRarity } from './itemRarity'
 import type {
@@ -183,15 +183,11 @@ const inventoryErrors: Record<string, string> = {
  * Safe copy for a coin or item failure. Character codes (such as `character_unavailable`)
  * use the character copy; anything else gets the caller's fallback.
  */
-export function inventoryError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(inventoryErrors, message)
-    ? inventoryErrors[message]
-    : characterError(error, fallback)
-}
+export const inventoryError = errorCopy(inventoryErrors, (error, fallback) =>
+  characterError(error, fallback),
+)
 
 /** The item changed or vanished elsewhere, so the list must be refetched. */
 export function isItemStale(error: unknown) {
-  const message = readErrorMessage(error)
-  return message === 'item_conflict' || message === 'item_unavailable'
+  return hasErrorCode(error, 'item_conflict', 'item_unavailable')
 }

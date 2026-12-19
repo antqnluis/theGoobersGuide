@@ -3,7 +3,7 @@
 
 import { supabase } from '../../../lib/supabase'
 import type { Database } from '../../../types/database'
-import { readErrorMessage } from '../rpcErrors'
+import { errorCopy } from '../../../lib/rpcErrors'
 import { decodeSprite } from './customSprite'
 
 type Functions = Database['public']['Functions']
@@ -57,7 +57,4 @@ const spriteErrors: Record<string, string> = {
   sprite_invalid: 'That image is not a usable 16 × 16 sprite.',
 }
 
-export function spriteError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(spriteErrors, message) ? spriteErrors[message] : fallback
-}
+export const spriteError = errorCopy(spriteErrors)

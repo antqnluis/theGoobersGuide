@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Database } from '../../types/database'
-import { readErrorMessage } from './rpcErrors'
+import { errorCopy, readErrorMessage } from '../../lib/rpcErrors'
 
 type Functions = Database['public']['Functions']
 
@@ -45,7 +45,4 @@ export function isMembershipUnavailable(error: unknown) {
   return readErrorMessage(error) === 'campaign_membership_unavailable'
 }
 
-export function campaignMembershipError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(membershipErrors, message) ? membershipErrors[message] : fallback
-}
+export const campaignMembershipError = errorCopy(membershipErrors)

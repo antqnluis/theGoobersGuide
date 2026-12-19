@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase'
 import type { Database, Json } from '../../types/database'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { errorCopy, readErrorMessage } from '../../lib/rpcErrors'
 import type { toImportPayload } from './characterDocument'
 import type { ExpectedVersions, UpdatePayload } from './characterUpdateDocument'
 
@@ -82,10 +82,7 @@ const importErrors: Record<string, string> = {
 }
 
 /** Safe copy for an import failure; anything unknown gets the caller's fallback. */
-export function importError(error: unknown, fallback: string) {
-  const message = readErrorMessage(error)
-  return Object.hasOwn(importErrors, message) ? importErrors[message] : fallback
-}
+export const importError = errorCopy(importErrors)
 
 export function isImportConflict(error: unknown) {
   return readErrorMessage(error) === 'import_conflict'

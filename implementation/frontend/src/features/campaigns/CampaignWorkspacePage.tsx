@@ -43,6 +43,7 @@ import { campaignCustomSpritesOptions } from './camp/campCustomSprites'
 import { useCampaignAppearance } from './useCampaignAppearance'
 import { useCampaignCustomSprite } from './useCampaignCustomSprite'
 import { useCampToasts } from './camp/useCampToasts'
+import { useDestinationState } from './camp/useDestinationState'
 import { worldFor } from './camp/campBackground'
 import { useCampBackground, useCampHue } from './camp/useCampBackground'
 import { galaxyPlanetsOptions } from './galaxyPlanets'
@@ -94,28 +95,17 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   const queryClient = useQueryClient()
   const appearanceActions = useCampaignAppearance(campaignId, userId)
   const spriteActions = useCampaignCustomSprite(campaignId, userId)
-  const [overviewEditing, setOverviewEditing] = useState(false)
-  const [overviewDirty, setOverviewDirty] = useState(false)
-  const [tentView, setTentView] = useState<TentView>({ type: 'home' })
-  const [characterDirty, setCharacterDirty] = useState(false)
-  const [noteScreen, setNoteScreen] = useState<NoteScreen>({ type: 'list' })
-  const [noteDirty, setNoteDirty] = useState(false)
-  // The notes load when the Notes destination is first opened, and refresh each time after.
-  const [notesOpened, setNotesOpened] = useState(false)
+  // Each destination keeps its screen, unsaved flag, and filter while the camp is open. Notes,
+  // NPCs, adventures, and the Maker's Visions load on their first visit and refresh on each after.
+  // The overview's screen is whether it is being edited.
+  const overview = useDestinationState(false)
+  const tent = useDestinationState<TentView>({ type: 'home' })
+  const notes = useDestinationState<NoteScreen>({ type: 'list' })
+  const npcs = useDestinationState<NpcScreen>({ type: 'list' })
+  const adventures = useDestinationState<AdventureScreen>({ type: 'list' })
+  const visions = useDestinationState(null)
   // The journal crates hold two tabs: campaign notes and the NPC log. NPCs load once opened.
   const [notebookTab, setNotebookTab] = useState<NotebookTab>('notes')
-  const [npcScreen, setNpcScreen] = useState<NpcScreen>({ type: 'list' })
-  const [npcDirty, setNpcDirty] = useState(false)
-  const [npcsOpened, setNpcsOpened] = useState(false)
-  // Each tab keeps its own filter text while the other is showing.
-  const [noteFilter, setNoteFilter] = useState('')
-  const [npcFilter, setNpcFilter] = useState('')
-  const [adventureScreen, setAdventureScreen] = useState<AdventureScreen>({ type: 'list' })
-  const [adventureDirty, setAdventureDirty] = useState(false)
-  // The adventures load when the Adventures destination is first opened, and refresh each time after.
-  const [adventuresOpened, setAdventuresOpened] = useState(false)
-  // The Maker's Visions load when the shrine is first opened, and refresh each time after.
-  const [visionsOpened, setVisionsOpened] = useState(false)
   // A shared sheet opened read-only from the Party panel.
   const [partySheetId, setPartySheetId] = useState<string | null>(null)
   const toasts = useCampToasts()
@@ -131,26 +121,22 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
     queryFn: () => getCampaign(campaignId),
     enabled: Boolean(campaignId) && Boolean(userId),
   })
+  // Everything else waits for the campaign itself to load.
+  const campaignReady = Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data)
   const rosterQuery = useQuery({
     queryKey: ['campaigns', 'roster', campaignId, userId],
     queryFn: () => getCampaignRoster(campaignId),
-    enabled: Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
+    enabled: campaignReady,
   })
   const charactersQuery = useQuery({
     ...campaignCharactersOptions(campaignId, userId),
-    enabled: Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
+    enabled: campaignReady,
   })
   // The Places entry shows how many adventure requests wait for the player: read when the camp
   // opens, kept live by useCampaignLive, and refetched on focus. A failed read shows no count.
   // Read only when the Adventures list is already cached: leaving names the shared ones (D9).
   const adventuresList = useQuery(adventuresOptions(campaignId, userId, false))
-  const requestCount = useQuery(
-    requestCountOptions(
-      campaignId,
-      userId,
-      Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
-    ),
-  )
+  const requestCount = useQuery(requestCountOptions(campaignId, userId, campaignReady))
   // The shrine glows and the Places entry counts what the viewer's active character has new and
   // has not yet unsealed.
   // Read when the camp opens, kept live by useCampaignLive, and refetched on focus. A failed
@@ -172,13 +158,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
     visionsQuery.data?.last_rest_at ?? null,
     newVisionIds,
   )
-  const overviewQuery = useQuery(
-    overviewOptions(
-      campaignId,
-      userId,
-      Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
-    ),
-  )
+  const overviewQuery = useQuery(overviewOptions(campaignId, userId, campaignReady))
   const charactersData = charactersQuery.data
   // The camp names each seat for its player's active character, when they have one.
   const characterNames = useMemo(
@@ -192,12 +172,12 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   )
   const appearancesQuery = useQuery({
     ...campaignAppearancesOptions(campaignId, userId),
-    enabled: Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
+    enabled: campaignReady,
   })
   const appearances = appearancesQuery.data
   const customSpritesQuery = useQuery({
     ...campaignCustomSpritesOptions(campaignId, userId),
-    enabled: Boolean(campaignId) && Boolean(userId) && Boolean(campaignQuery.data),
+    enabled: campaignReady,
   })
   const customSprites = customSpritesQuery.data
   const customSpriteOwners = useMemo(() => new Set(customSprites?.keys()), [customSprites])
@@ -381,41 +361,30 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   return (
     <CampaignCamp
       characterFolio={
-        tentView.type === 'character' || tentView.type === 'edit' || tentView.type === 'spells'
+        tent.screen.type === 'character' ||
+        tent.screen.type === 'edit' ||
+        tent.screen.type === 'spells'
       }
       partyFolio={partySheetId !== null}
       unsavedChanges={{
-        overview: overviewDirty,
-        characters: characterDirty,
-        notes: noteDirty || npcDirty,
-        adventures: adventureDirty,
+        overview: overview.dirty,
+        characters: tent.dirty,
+        notes: notes.dirty || npcs.dirty,
+        adventures: adventures.dirty,
       }}
       waiting={{ adventures: requestCount.data ?? 0, visions: newVisionCount }}
       onDestinationChange={(id) => {
-        if (id === 'adventures') {
-          if (adventuresOpened) {
-            for (const queryKey of [
-              adventuresKey(campaignId, userId),
-              invitationsKey(campaignId, userId),
-              requestCountKey(campaignId, userId),
-            ]) {
-              void queryClient.invalidateQueries({ queryKey })
-            }
-          } else setAdventuresOpened(true)
-          return
+        const refresh = (queryKey: readonly unknown[]) =>
+          void queryClient.invalidateQueries({ queryKey })
+        if (id === 'adventures' && adventures.visit()) {
+          refresh(adventuresKey(campaignId, userId))
+          refresh(invitationsKey(campaignId, userId))
+          refresh(requestCountKey(campaignId, userId))
         }
-        if (id === 'visions') {
-          if (visionsOpened) {
-            void queryClient.invalidateQueries({ queryKey: craftingPrefix })
-          } else setVisionsOpened(true)
-          return
-        }
+        if (id === 'visions' && visions.visit()) refresh(craftingPrefix)
         if (id !== 'notes') return
-        if (notesOpened)
-          void queryClient.invalidateQueries({ queryKey: notesKey(campaignId, userId) })
-        else setNotesOpened(true)
-        if (npcsOpened)
-          void queryClient.invalidateQueries({ queryKey: npcsKey(campaignId, userId) })
+        if (notes.visit()) refresh(notesKey(campaignId, userId))
+        if (npcs.opened) refresh(npcsKey(campaignId, userId))
       }}
       onDismissToast={toasts.dismiss}
       toasts={toasts.toasts}
@@ -428,21 +397,16 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         setConfirmation(null)
         characterActions.clearError()
         setCharacterConfirmation(null)
-        setTentView({ type: 'home' })
-        setCharacterDirty(false)
+        tent.reset()
         noteActions.clearError()
-        setNoteScreen({ type: 'list' })
-        setNoteDirty(false)
+        notes.reset()
         npcActions.clearError()
-        setNpcScreen({ type: 'list' })
-        setNpcDirty(false)
+        npcs.reset()
         adventureActions.clearError()
-        setAdventureScreen({ type: 'list' })
-        setAdventureDirty(false)
+        adventures.reset()
         setPartySheetId(null)
         overviewActions.clearError()
-        setOverviewEditing(false)
-        setOverviewDirty(false)
+        overview.reset()
       }}
       isDeleting={
         management.isDeleting ||
@@ -514,26 +478,24 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         <CampaignOverview
           actions={overviewActions}
           campaign={campaign}
-          editing={overviewEditing}
+          editing={overview.screen}
           isOwner={isOwner}
-          onDirtyChange={setOverviewDirty}
-          onEditingChange={setOverviewEditing}
+          onDirtyChange={overview.setDirty}
+          onEditingChange={overview.setScreen}
           onNotice={toasts.push}
           onRetry={() => overviewQuery.refetch()}
           overview={overviewQuery.data}
           ownerUsername={ownerUsername}
           partySize={roster.length}
           role={currentRole}
-          status={overviewQuery.isError ? 'error' : overviewQuery.isSuccess ? 'success' : 'pending'}
+          status={overviewQuery.status}
         />
       }
       party={
         <CampaignPartyMembers
           campaignName={campaign.name}
           characters={charactersQuery.data ?? []}
-          charactersStatus={
-            charactersQuery.isError ? 'error' : charactersQuery.isSuccess ? 'success' : 'pending'
-          }
+          charactersStatus={charactersQuery.status}
           confirmation={confirmation}
           error={membershipErrorFor === 'party' ? membership.error : null}
           onSheetChange={setPartySheetId}
@@ -554,7 +516,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
           pendingAction={membership.pendingAction}
           pendingProfileId={membership.pendingProfileId}
           roster={roster}
-          status={rosterQuery.isError ? 'error' : rosterQuery.isSuccess ? 'success' : 'pending'}
+          status={rosterQuery.status}
         >
           {isOwner && (
             <CampaignOutgoingInvitations
@@ -575,15 +537,13 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
             characterActions.clearError()
             setCharacterConfirmation(next)
           }}
-          onDirtyChange={setCharacterDirty}
+          onDirtyChange={tent.setDirty}
           onNotice={toasts.push}
           onRetry={() => charactersQuery.refetch()}
-          onViewChange={setTentView}
-          status={
-            charactersQuery.isError ? 'error' : charactersQuery.isSuccess ? 'success' : 'pending'
-          }
+          onViewChange={tent.setScreen}
+          status={charactersQuery.status}
           userId={userId}
-          view={tentView}
+          view={tent.screen}
         />
       }
       adventures={
@@ -591,12 +551,12 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
           actions={adventureActions}
           campaignId={campaignId}
           characters={charactersQuery.data ?? []}
-          enabled={adventuresOpened}
-          onDirtyChange={setAdventureDirty}
+          enabled={adventures.opened}
+          onDirtyChange={adventures.setDirty}
           onNotice={toasts.push}
-          onScreenChange={setAdventureScreen}
+          onScreenChange={adventures.setScreen}
           roster={roster}
-          screen={adventureScreen}
+          screen={adventures.screen}
           userId={userId}
         />
       }
@@ -606,20 +566,20 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
             actions={noteActions}
             campaignId={campaignId}
             characters={charactersQuery.data ?? []}
-            enabled={notesOpened}
-            filter={noteFilter}
-            onFilterChange={setNoteFilter}
-            onDirtyChange={setNoteDirty}
+            enabled={notes.opened}
+            filter={notes.filter}
+            onFilterChange={notes.setFilter}
+            onDirtyChange={notes.setDirty}
             onNotice={toasts.push}
-            onScreenChange={setNoteScreen}
+            onScreenChange={notes.setScreen}
             roster={roster}
-            screen={noteScreen}
+            screen={notes.screen}
             tabs={
               <NotebookTabs
                 active="notes"
                 onChange={(tab) => {
                   setNotebookTab(tab)
-                  setNpcsOpened(true)
+                  npcs.visit()
                 }}
               />
             }
@@ -629,14 +589,14 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
           <CampNpcs
             actions={npcActions}
             campaignId={campaignId}
-            enabled={npcsOpened}
-            filter={npcFilter}
-            onFilterChange={setNpcFilter}
-            onDirtyChange={setNpcDirty}
+            enabled={npcs.opened}
+            filter={npcs.filter}
+            onFilterChange={npcs.setFilter}
+            onDirtyChange={npcs.setDirty}
             onNotice={toasts.push}
-            onScreenChange={setNpcScreen}
+            onScreenChange={npcs.setScreen}
             roster={roster}
-            screen={npcScreen}
+            screen={npcs.screen}
             tabs={<NotebookTabs active="npcs" onChange={setNotebookTab} />}
             userId={userId}
           />
@@ -646,7 +606,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         <CampVisions
           campaignId={campaignId}
           characters={charactersQuery.data ?? []}
-          enabled={visionsOpened}
+          enabled={visions.opened}
           isOwner={isOwner}
           onNotice={toasts.push}
           userId={userId}
@@ -714,7 +674,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
               onTransfer={transferOwnership}
               pendingAction={membership.pendingAction}
               roster={roster}
-              status={rosterQuery.isError ? 'error' : rosterQuery.isSuccess ? 'success' : 'pending'}
+              status={rosterQuery.status}
             />
           )}
 

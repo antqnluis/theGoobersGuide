@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { readErrorMessage } from '../campaigns/rpcErrors'
+import { readErrorMessage } from '../../lib/rpcErrors'
 import type { toImportPayload } from './characterDocument'
 import { importCharacter, importError } from './characterImportService'
 import { campaignCharactersKey } from './characterQueries'
