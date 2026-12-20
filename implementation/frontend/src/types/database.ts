@@ -897,9 +897,9 @@ export type Database = {
           max_hp: number | null
           sheet: NonNullable<Json>
           sp: number
+          speed: number | null
           spell_slot_casts: NonNullable<Json>
           spell_slots_used: NonNullable<Json>
-          speed: number | null
           temp_hp: number
           updated_at: string
         }
@@ -913,9 +913,9 @@ export type Database = {
           max_hp?: number | null
           sheet?: NonNullable<Json>
           sp?: number
+          speed?: number | null
           spell_slot_casts?: NonNullable<Json>
           spell_slots_used?: NonNullable<Json>
-          speed?: number | null
           temp_hp?: number
           updated_at?: string
         }
@@ -928,9 +928,9 @@ export type Database = {
           max_hp?: number | null
           sheet?: NonNullable<Json>
           sp?: number
+          speed?: number | null
           spell_slot_casts?: NonNullable<Json>
           spell_slots_used?: NonNullable<Json>
-          speed?: number | null
           temp_hp?: number
           updated_at?: string
         }
@@ -1582,6 +1582,100 @@ export type Database = {
           },
         ]
       }
+      notification_kinds: {
+        Row: {
+          category: string
+          groupable: boolean
+          kind: string
+          survives_departure: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          groupable?: boolean
+          kind: string
+          survives_departure?: boolean
+        }
+        Update: {
+          category?: string
+          groupable?: boolean
+          kind?: string
+          survives_departure?: boolean
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          campaign_id: string | null
+          created_at: string
+          group_count: number
+          id: string
+          kind: string
+          payload: NonNullable<Json>
+          read_at: string | null
+          recipient_id: string
+          subject_id: string | null
+          subject_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          campaign_id?: string | null
+          created_at?: string
+          group_count?: number
+          id?: string
+          kind: string
+          payload?: NonNullable<Json>
+          read_at?: string | null
+          recipient_id: string
+          subject_id?: string | null
+          subject_type: string
+        }
+        Update: {
+          actor_id?: string | null
+          campaign_id?: string | null
+          created_at?: string
+          group_count?: number
+          id?: string
+          kind?: string
+          payload?: NonNullable<Json>
+          read_at?: string | null
+          recipient_id?: string
+          subject_id?: string | null
+          subject_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_campaign_id_fkey'
+            columns: ['campaign_id']
+            isOneToOne: false
+            referencedRelation: 'campaigns'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_kind_fkey'
+            columns: ['kind']
+            isOneToOne: false
+            referencedRelation: 'notification_kinds'
+            referencedColumns: ['kind']
+          },
+          {
+            foreignKeyName: 'notifications_recipient_id_fkey'
+            columns: ['recipient_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       npcs: {
         Row: {
           author_id: string
@@ -1715,6 +1809,14 @@ export type Database = {
       cancel_adventure_participant: { Args: { p_participant_id: string }; Returns: undefined }
       cancel_campaign_invitation: { Args: { p_invitation_id: string }; Returns: undefined }
       count_my_adventure_requests: { Args: { p_campaign_id: string }; Returns: number }
+      count_my_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          campaign_id: string
+          needs_you: number
+          unread: number
+        }[]
+      }
       create_adventure: {
         Args: {
           p_campaign_id: string
@@ -1769,6 +1871,7 @@ export type Database = {
         }[]
       }
       get_character_visions: { Args: { p_character_id: string }; Returns: Json }
+      get_my_needs_you: { Args: { p_campaign_id?: string }; Returns: Json }
       import_character: {
         Args: { p_campaign_id: string; p_character: Json; p_source_label?: string }
         Returns: string
@@ -1807,6 +1910,8 @@ export type Database = {
           inviter_username: string
         }[]
       }
+      mark_all_notifications_read: { Args: { p_campaign_id?: string }; Returns: number }
+      mark_notifications_read: { Args: { p_ids: string[] }; Returns: number }
       move_galaxy_planet: { Args: { p_campaign_id: string; p_slot: number }; Returns: number }
       propose_adventure_participant: {
         Args: { p_adventure_id: string; p_character_id: string }

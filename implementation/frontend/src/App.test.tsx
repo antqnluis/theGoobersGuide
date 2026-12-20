@@ -12,6 +12,13 @@ import {
   subscribeToAuthState,
 } from './features/auth/authService'
 
+// The inbox opens a Realtime socket and queries the database; these tests cover the shell, not it.
+vi.mock('./features/inbox/useInbox', () => ({
+  useInboxLive: () => 'off',
+  useInboxCounts: () => ({ data: [] }),
+}))
+vi.mock('./features/inbox/InboxButton', () => ({ InboxButton: () => null }))
+
 vi.mock('./features/auth/authService', () => ({
   getAuthSession: vi.fn(),
   signInWithPassword: vi.fn(),

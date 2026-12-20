@@ -98,7 +98,7 @@ test.describe('catalog', () => {
         {},
       ),
     ).toBe(
-      'adventure_handoffs,adventure_objectives,adventure_participants,adventure_updates,adventures,character_sheets,dice_rolls,notes',
+      'adventure_handoffs,adventure_objectives,adventure_participants,adventure_updates,adventures,campaign_overviews,character_sheets,crafting_rests,dice_rolls,notes,notifications,npcs',
     )
     expect(
       localDatabaseQuery(

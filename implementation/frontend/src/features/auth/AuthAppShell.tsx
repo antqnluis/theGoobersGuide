@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { useArrival } from '../arrival/useArrival'
 import { DiceDock } from '../dice/DiceDock'
+import { InboxButton } from '../inbox/InboxButton'
+import { useInboxLive } from '../inbox/useInbox'
 import { useAuth } from './useAuth'
 import { signOutFromAuth } from './authService'
 import { isInternalEmail } from './authValidation'
@@ -19,6 +21,8 @@ export function AuthAppShell() {
   const { acceptSession, session } = useAuth()
   const [isPending, setIsPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const userId = session?.user.id
+  useInboxLive(userId)
   const username = session?.user.user_metadata?.username
   const email = session?.user.email
   const accountName =
@@ -85,6 +89,7 @@ export function AuthAppShell() {
           </div>
           <div className="workspace-account">
             {isCamp && <div className="camp-header-slot" id="camp-header-slot" />}
+            {userId && !isCamp && <InboxButton userId={userId} />}
             <span className="account-name" title={isGalaxy || isCamp ? accountName : undefined}>
               {accountName}
             </span>
