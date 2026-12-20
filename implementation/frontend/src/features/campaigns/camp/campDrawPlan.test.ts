@@ -4,7 +4,16 @@ import { assetIdsFor, landscapeIds, sceneProps } from './campArt'
 import { pixelScale, restCameraX, visibleWidth } from './campCamera'
 import { foregroundBand, foregroundSplit, planScene, type ImageSizes } from './campDrawPlan'
 import { frameSpriteId, partyFigures, type PartyFigure } from './campParty'
-import { bedrolls, bedrollsFor, panorama, shrineStone, shrineStoneLit, tent } from './campLayout'
+import {
+  bedrolls,
+  bedrollsFor,
+  noticeBoard,
+  noticeBoardLit,
+  panorama,
+  shrineStone,
+  shrineStoneLit,
+  tent,
+} from './campLayout'
 import type { CampKind } from './campPalette'
 import { projectToDevice, type View } from './campProjection'
 
@@ -73,6 +82,42 @@ describe('the shrine stone', () => {
     const { artUrl } = await import('./campArt')
     expect(artUrl(shrineStoneLit)).toBeTruthy()
     expect(assetIdsFor('terrestrial')).toContain(shrineStoneLit)
+  })
+})
+
+describe('the notice board', () => {
+  const view = viewFor(1280, 720)
+  // The lit sprite is two pixels wider than the idle one (the lantern's glow).
+  const withLit: ImageSizes = { ...sizes, [noticeBoardLit]: { width: 52, height: 30 } }
+
+  it('stands idle by default and lights its lantern while notices wait', () => {
+    const idle = planScene(view, 'terrestrial', withLit)
+    const lit = planScene(view, 'terrestrial', withLit, [], 0, false, true)
+    expect(idle.some(({ id }) => id === noticeBoardLit)).toBe(false)
+    expect(lit.some(({ id }) => id === noticeBoard.id)).toBe(false)
+    expect(lit).toHaveLength(idle.length)
+  })
+
+  it('keeps the board where it stood when the lit sprite is wider', () => {
+    const idleOp = planScene(view, 'terrestrial', withLit).find(({ id }) => id === noticeBoard.id)!
+    const litOp = planScene(view, 'terrestrial', withLit, [], 0, false, true).find(
+      ({ id }) => id === noticeBoardLit,
+    )!
+    expect(litOp.dx).toBe(idleOp.dx)
+    expect(litOp.dy).toBe(idleOp.dy)
+    expect(litOp.dw).toBeGreaterThan(idleOp.dw)
+  })
+
+  it('falls back to the idle sprite when the lit one has not loaded', () => {
+    const ops = planScene(view, 'terrestrial', sizes, [], 0, false, true)
+    expect(ops.some(({ id }) => id === noticeBoard.id)).toBe(true)
+  })
+
+  it('has art on disk for both states', async () => {
+    const { artUrl } = await import('./campArt')
+    expect(artUrl(noticeBoard.id)).toBeTruthy()
+    expect(artUrl(noticeBoardLit)).toBeTruthy()
+    expect(assetIdsFor('terrestrial')).toContain(noticeBoardLit)
   })
 })
 

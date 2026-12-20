@@ -97,6 +97,7 @@ export default function CampLandscape({
   figures,
   highlight,
   shrineLit = false,
+  boardLit = false,
   onHearth,
   onReady,
   onFail,
@@ -113,6 +114,8 @@ export default function CampLandscape({
   highlight: CampLocationId | null
   /** The shrine glows while the viewer has new visions waiting. */
   shrineLit?: boolean
+  /** The notice board's lantern is lit while Notices has anything waiting. */
+  boardLit?: boolean
   /** Told how strongly the fire is lit on each frame, so the open journal can flicker with it. */
   onHearth?: (glow: number) => void
   onReady: () => void
@@ -244,7 +247,7 @@ export default function CampLandscape({
       const bob = Math.floor(frame.time / breathMs)
       const key = `${frame.cameraX}|${frame.cameraY}|${bob}`
       if (!force && drawn?.key === key) return
-      const ops = planScene(scene, world.kind, sizes, figures, bob, shrineLit)
+      const ops = planScene(scene, world.kind, sizes, figures, bob, shrineLit, boardLit)
       artContext.fillStyle = ramps.sky[0]
       artContext.fillRect(0, 0, art.width, art.height)
       for (const op of ops) {
@@ -398,7 +401,7 @@ export default function CampLandscape({
       unsubscribe()
       redrawOutline.current = null
     }
-  }, [all, view, world.kind, ramps, figures, shrineLit, rig, onReady, onFail])
+  }, [all, view, world.kind, ramps, figures, shrineLit, boardLit, rig, onReady, onFail])
 
   // Sized from device pixels, not the container, so a fractional-height box
   // never stretches the art off the pixel grid.

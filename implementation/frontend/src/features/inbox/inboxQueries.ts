@@ -39,3 +39,10 @@ export function campaignInbox(counts: InboxCount[] | undefined, campaignId: stri
     .filter((row) => row.campaign_id === campaignId)
     .reduce((sum, row) => sum + row.needs_you + row.unread, 0)
 }
+
+/** Everything waiting outside one campaign: other campaigns, and requests that belong to none. */
+export function elsewhereInbox(counts: InboxCount[] | undefined, campaignId: string) {
+  return (counts ?? [])
+    .filter((row) => row.campaign_id !== campaignId)
+    .reduce((sum, row) => sum + row.needs_you + row.unread, 0)
+}

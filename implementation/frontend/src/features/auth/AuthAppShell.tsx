@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { useArrival } from '../arrival/useArrival'
 import { DiceDock } from '../dice/DiceDock'
+import { ElsewhereBadge } from '../inbox/ElsewhereBadge'
 import { InboxButton } from '../inbox/InboxButton'
 import { useInboxLive } from '../inbox/useInbox'
 import { useAuth } from './useAuth'
@@ -75,6 +76,9 @@ export function AuthAppShell() {
             {isCamp ? (
               <Link className="camp-exit" to="/app/campaigns">
                 Back to campaigns
+                {userId && campaignMatch?.params.campaignId && (
+                  <ElsewhereBadge campaignId={campaignMatch.params.campaignId} userId={userId} />
+                )}
               </Link>
             ) : (
               <Link className="auth-brand" to="/app/campaigns">

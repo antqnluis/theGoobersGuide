@@ -48,6 +48,7 @@ function campElement({
       adventures={<h2 id="camp-adventures-heading">Adventures</h2>}
       notes={<h2 id="camp-notes-heading">Notes & NPCs</h2>}
       visions={<h2 id="camp-visions-heading">The Maker’s Visions</h2>}
+      inbox={<h2 id="camp-inbox-heading">Notices</h2>}
       settings={<h2 id="camp-settings-heading">Campaign settings</h2>}
       title={<h1 id="campaign-workspace-heading">The Red Hand</h1>}
     />
@@ -330,6 +331,7 @@ describe('CampaignCamp frame loop cleanup', () => {
           adventures={<h2 id="camp-adventures-heading">Adventures</h2>}
           notes={<h2 id="camp-notes-heading">Notes</h2>}
           visions={<h2 id="camp-visions-heading">The Maker’s Visions</h2>}
+          inbox={<h2 id="camp-inbox-heading">Notices</h2>}
           settings={<h2 id="camp-settings-heading">Settings</h2>}
           title={<h1 id="campaign-workspace-heading">The Red Hand</h1>}
         />,

@@ -233,6 +233,22 @@
       "provenance": "ChatGPT, comp A style; meadow, mirrored; layer, scale 0.2637"
     },
     {
+      "id": "notice-board",
+      "file": "notice-board.png",
+      "width": 44,
+      "height": 33,
+      "status": "final",
+      "provenance": "ChatGPT, comp A style; notice board; sprite, scale 0.058"
+    },
+    {
+      "id": "notice-board-lit",
+      "file": "notice-board-lit.png",
+      "width": 46,
+      "height": 33,
+      "status": "final",
+      "provenance": "ChatGPT, comp A style; notice board; sprite, scale 0.058"
+    },
+    {
       "id": "map-table",
       "file": "map-table.png",
       "width": 47,

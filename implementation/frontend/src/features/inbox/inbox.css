@@ -182,3 +182,10 @@ a.inbox-sentence:focus-visible {
 .inbox-error {
   color: var(--color-oxblood);
 }
+
+/* On the camp's dark header, beside "Back to campaigns". */
+.inbox-badge--inline {
+  margin-left: 2px;
+  color: var(--camp-cream, var(--color-paper-light));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--camp-cream, #fff) 55%, transparent);
+}

@@ -9,6 +9,8 @@ import {
   firePit,
   journalCrates,
   mapTable,
+  noticeBoard,
+  noticeBoardLit,
   seatParty,
   shrineStone,
   shrineStoneLit,
@@ -111,6 +113,7 @@ export function outlineTargets(
   if (location === 'settings') return new Set([wagon.id])
   if (location === 'adventures') return new Set([mapTable.id])
   if (location === 'notes') return new Set([journalCrates.id])
+  if (location === 'inbox') return new Set([noticeBoard.id, noticeBoardLit])
   if (location === 'visions') return new Set([shrineStone.id, shrineStoneLit])
   if (location === 'party') {
     return new Set([...bedrolls.map(({ id }) => id), ...figures.map(({ spriteId }) => spriteId)])

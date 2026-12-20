@@ -7,6 +7,8 @@ import {
   shrineStone,
   shrineStoneLit,
   mapTable,
+  noticeBoard,
+  noticeBoardLit,
   partySeats,
   tent,
   wagon,
@@ -148,6 +150,7 @@ describe('outlineTargets', () => {
     expect(outlineTargets('adventures', figures)).toEqual(new Set([mapTable.id]))
     expect(outlineTargets('notes', figures)).toEqual(new Set([journalCrates.id]))
     expect(outlineTargets('visions', figures)).toEqual(new Set([shrineStone.id, shrineStoneLit]))
+    expect(outlineTargets('inbox', figures)).toEqual(new Set([noticeBoard.id, noticeBoardLit]))
     expect(outlineTargets(null, figures).size).toBe(0)
   })
 

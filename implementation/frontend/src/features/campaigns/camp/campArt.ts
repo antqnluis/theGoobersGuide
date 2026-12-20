@@ -5,6 +5,8 @@ import {
   firePit,
   journalCrates,
   mapTable,
+  noticeBoard,
+  noticeBoardLit,
   shrineStone,
   shrineStoneLit,
   tent,
@@ -42,6 +44,7 @@ export const sceneProps = [
   tent,
   journalCrates,
   mapTable,
+  noticeBoard,
   shrineStone,
   ...dormantProps,
   waystone,
@@ -60,5 +63,6 @@ export function assetIdsFor(kind: CampKind) {
     ...sceneProps.map(({ id }) => id),
     ...new Set(bedrolls.map(({ id }) => id)),
     shrineStoneLit,
+    noticeBoardLit,
   ]
 }

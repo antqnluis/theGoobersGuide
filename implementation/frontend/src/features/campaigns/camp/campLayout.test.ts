@@ -6,6 +6,7 @@ import {
   dormantProps,
   journalCrates,
   mapTable,
+  noticeBoard,
   firePit,
   panorama,
   parkedLocations,
@@ -41,6 +42,7 @@ describe('owner gating', () => {
       'adventures',
       'notes',
       'visions',
+      'inbox',
       'settings',
     ])
     expect(availableLocations(false).map(({ id }) => id)).toEqual([
@@ -50,6 +52,7 @@ describe('owner gating', () => {
       'adventures',
       'notes',
       'visions',
+      'inbox',
     ])
     expect(parkedLocations(false).map(({ id }) => id)).toEqual(['settings'])
     expect(parkedLocations(true)).toEqual([])
@@ -147,6 +150,31 @@ describe('journal crates', () => {
 
   it('are no longer dormant scenery', () => {
     expect(dormantProps.map(({ id }) => id)).not.toContain('journal-crates')
+  })
+})
+
+describe('notice board', () => {
+  it('is the Notices destination for every member, with a target that covers the 44×33 sprite', () => {
+    expect(campLocations.find(({ id }) => id === 'inbox')).toEqual({
+      id: 'inbox',
+      label: 'Notices',
+      place: 'Notice board',
+      world: { x: noticeBoard.x, y: noticeBoard.y },
+      hit: { width: 52, height: 40 },
+      plate: 'above',
+      plateAlign: 'center',
+      ownerOnly: false,
+    })
+    expect(noticeBoard.id).toBe('notice-board')
+    expect(resolveLocation('inbox', true)?.id).toBe('inbox')
+    expect(resolveLocation('inbox', false)?.id).toBe('inbox')
+  })
+
+  it('stands left of the wagon without covering it', () => {
+    // Sprite widths: board 44, wagon 104, drawn from x - floor(width / 2).
+    const left = (prop: { x: number }, width: number) => prop.x - Math.floor(width / 2)
+    const boardRight = left(noticeBoard, 44) + 44
+    expect(boardRight).toBeLessThan(left(wagon, 104))
   })
 })
 

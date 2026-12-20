@@ -88,6 +88,7 @@ function leaveName(id: CampLocationId | undefined) {
   if (id === 'notes') return 'the journal'
   if (id === 'adventures') return 'the map table'
   if (id === 'visions') return 'the shrine'
+  if (id === 'inbox') return 'the notice board'
   return 'the tent'
 }
 
@@ -114,6 +115,7 @@ export function CampaignCamp({
   adventures,
   notes,
   visions,
+  inbox,
   settings,
   partyDrawer,
   characterFolio = false,
@@ -158,6 +160,7 @@ export function CampaignCamp({
   adventures: ReactNode
   notes: ReactNode
   visions: ReactNode
+  inbox: ReactNode
   settings: ReactNode
   /** A collapsible tab on the Party page's side (appearance), shown only there. */
   partyDrawer?: ReactNode
@@ -526,7 +529,7 @@ export function CampaignCamp({
           aria-haspopup="dialog"
           aria-label={
             waitingHere > 0
-              ? `${location.label}, ${waitingHere} ${location.id === 'visions' ? 'new' : 'waiting'}`
+              ? `${location.label}, ${waitingHere} ${location.id === 'visions' || location.id === 'inbox' ? 'new' : 'waiting'}`
               : undefined
           }
           className="camp-places__destination"
@@ -654,6 +657,7 @@ export function CampaignCamp({
                 figures={figures}
                 highlight={highlight}
                 shrineLit={(waiting.visions ?? 0) > 0}
+                boardLit={(waiting.inbox ?? 0) > 0}
                 onHearth={onHearth}
                 onFail={onFail}
                 onReady={onReady}
@@ -734,6 +738,7 @@ export function CampaignCamp({
             <section hidden={active?.id !== 'adventures'}>{adventures}</section>
             <section hidden={active?.id !== 'notes'}>{notes}</section>
             <section hidden={active?.id !== 'visions'}>{visions}</section>
+            <section hidden={active?.id !== 'inbox'}>{inbox}</section>
             {isOwner && <section hidden={active?.id !== 'settings'}>{settings}</section>}
           </div>
           {/* The campfire's light on the open book; the scene's flicker writes --hearth-glow. */}

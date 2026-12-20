@@ -2,7 +2,7 @@
 export const panorama = { width: 960, height: 270 } as const
 
 export type CampLocationId =
-  'overview' | 'party' | 'characters' | 'adventures' | 'notes' | 'visions' | 'settings'
+  'overview' | 'party' | 'characters' | 'adventures' | 'notes' | 'visions' | 'inbox' | 'settings'
 
 export type CampLocation = {
   id: CampLocationId
@@ -41,6 +41,15 @@ export const mapTable: CampProp = { id: 'map-table', x: 660, y: 250 }
 
 /** The journal crates, the "Notes & NPCs" destination (32×38 sprite), a step behind the table. */
 export const journalCrates: CampProp = { id: 'journal-crates', x: 700, y: 238 }
+
+/**
+ * The notice board, the "Notices" destination (44×33 sprite): at the camp's left edge beside the
+ * steward's wagon, where the tracks come in. It stays off the right end, which the dice dock covers.
+ */
+export const noticeBoard: CampProp = { id: 'notice-board', x: 140, y: 236 }
+
+/** The board with its lantern lit and a fresh note pinned, drawn while Notices has anything waiting. */
+export const noticeBoardLit = 'notice-board-lit'
 
 /**
  * The shrine stone, the "Visions" destination (27×42 sprite): just clear of the bedroll ring's
@@ -119,6 +128,18 @@ export const campLocations: readonly CampLocation[] = [
     plate: 'above',
     plateAlign: 'center',
     // Every member reads their own visions; the campaign owner also gets the DM's tab.
+    ownerOnly: false,
+  },
+  {
+    id: 'inbox',
+    label: 'Notices',
+    place: 'Notice board',
+    // The board's spot, and its 44×33 sprite, rounded up to a comfortable target.
+    world: { x: noticeBoard.x, y: noticeBoard.y },
+    hit: { width: 52, height: 40 },
+    plate: 'above',
+    plateAlign: 'center',
+    // Every member reads their own notices.
     ownerOnly: false,
   },
   {

@@ -3,7 +3,14 @@
 
 import { landscapeIds, sceneProps } from './campArt'
 import { layerOffset, layerOrigin, parallax, projectToDevice, type View } from './campProjection'
-import { bedrollsFor, panorama, shrineStone, shrineStoneLit } from './campLayout'
+import {
+  bedrollsFor,
+  noticeBoard,
+  noticeBoardLit,
+  panorama,
+  shrineStone,
+  shrineStoneLit,
+} from './campLayout'
 import { figureSize, frameSpriteId, type PartyFigure } from './campParty'
 import type { CampKind } from './campPalette'
 
@@ -135,6 +142,8 @@ export function planScene(
   bobFrame = 0,
   /** The shrine stone glows: its lit sprite stands where the idle one would. */
   shrineLit = false,
+  /** The notice board has news: its lit sprite stands where the idle one would. */
+  boardLit = false,
 ): DrawOp[] {
   const { ridge, mid, ground } = landscapeIds(kind)
   const ops: DrawOp[] = [
@@ -154,9 +163,12 @@ export function planScene(
     flipX?: boolean,
     /** Enlarges the sprite, to whole art pixels so it still sits on the pixel grid. */
     enlarge = 1,
+    /** Centres on this width instead, so a lit sprite wider than the idle one does not shift its body. */
+    anchorWidth = size.width,
   ) => {
     const foot = projectToDevice(point, view)
     const width = Math.round(size.width * enlarge)
+    const anchor = Math.round(anchorWidth * enlarge)
     const height = Math.round(size.height * enlarge)
     const op: DrawOp = {
       id,
@@ -164,7 +176,7 @@ export function planScene(
       sy: 0,
       sw: size.width,
       sh: size.height,
-      dx: foot.x - Math.floor(width / 2) * view.scale,
+      dx: foot.x - Math.floor(anchor / 2) * view.scale,
       dy: foot.y - height * view.scale,
       dw: width * view.scale,
       dh: height * view.scale,
@@ -175,9 +187,17 @@ export function planScene(
   // One bedroll for every seated figure (and a spare to keep the ring even).
   const props = [...sceneProps, ...bedrollsFor(figures.length)].toSorted((a, b) => a.y - b.y)
   for (const prop of props) {
-    const id = shrineLit && prop.id === shrineStone.id ? shrineStoneLit : prop.id
+    const id =
+      shrineLit && prop.id === shrineStone.id
+        ? shrineStoneLit
+        : boardLit && prop.id === noticeBoard.id
+          ? noticeBoardLit
+          : prop.id
     const size = sizes[id] ?? sizes[prop.id]
-    if (size) stand(sizes[id] ? id : prop.id, prop, size, prop.y, prop.flip, prop.scale)
+    if (size) {
+      const anchor = sizes[prop.id]?.width
+      stand(sizes[id] ? id : prop.id, prop, size, prop.y, prop.flip, prop.scale, anchor)
+    }
   }
   for (const figure of figures) {
     const id = frameSpriteId(figure.spriteId, (bobFrame + figure.phase) % 2)

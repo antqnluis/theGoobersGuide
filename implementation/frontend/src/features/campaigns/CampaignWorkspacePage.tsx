@@ -46,6 +46,9 @@ import { useCampToasts } from './camp/useCampToasts'
 import { useDestinationState } from './camp/useDestinationState'
 import { worldFor } from './camp/campBackground'
 import { useCampBackground, useCampHue } from './camp/useCampBackground'
+import { CampInbox } from '../inbox/CampInbox'
+import { campaignInbox, inboxKey } from '../inbox/inboxQueries'
+import { useInboxCounts } from '../inbox/useInbox'
 import { galaxyPlanetsOptions } from './galaxyPlanets'
 import { planetAppearance, planetAppearanceForSlot } from './planetModel'
 import { getCampaign, getCampaignRoster } from './campaignService'
@@ -104,6 +107,8 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   const npcs = useDestinationState<NpcScreen>({ type: 'list' })
   const adventures = useDestinationState<AdventureScreen>({ type: 'list' })
   const visions = useDestinationState(null)
+  const inbox = useDestinationState(null)
+  const inboxCounts = useInboxCounts(userId)
   // The journal crates hold two tabs: campaign notes and the NPC log. NPCs load once opened.
   const [notebookTab, setNotebookTab] = useState<NotebookTab>('notes')
   // A shared sheet opened read-only from the Party panel.
@@ -372,7 +377,11 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
         notes: notes.dirty || npcs.dirty,
         adventures: adventures.dirty,
       }}
-      waiting={{ adventures: requestCount.data ?? 0, visions: newVisionCount }}
+      waiting={{
+        adventures: requestCount.data ?? 0,
+        visions: newVisionCount,
+        inbox: campaignInbox(inboxCounts.data, campaignId),
+      }}
       onDestinationChange={(id) => {
         const refresh = (queryKey: readonly unknown[]) =>
           void queryClient.invalidateQueries({ queryKey })
@@ -382,6 +391,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
           refresh(requestCountKey(campaignId, userId))
         }
         if (id === 'visions' && visions.visit()) refresh(craftingPrefix)
+        if (id === 'inbox' && inbox.visit()) refresh(inboxKey(userId))
         if (id !== 'notes') return
         if (notes.visit()) refresh(notesKey(campaignId, userId))
         if (npcs.opened) refresh(npcsKey(campaignId, userId))
@@ -612,6 +622,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
           userId={userId}
         />
       }
+      inbox={<CampInbox campaignId={campaignId} enabled={inbox.opened} userId={userId} />}
       settings={
         <CampPanel
           headingId="camp-settings-heading"
