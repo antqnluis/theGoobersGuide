@@ -1,5 +1,6 @@
 import { CampPanel } from '../campaigns/camp/CampPanel'
 import { InboxPanel } from './InboxPanel'
+import { InboxPreferences } from './InboxPreferences'
 
 /**
  * The camp's Notice board: this campaign's requests and activity. Mounted only once opened, so
@@ -17,7 +18,12 @@ export function CampInbox({
 }) {
   return (
     <CampPanel headingId="camp-inbox-heading" icon="flag" place="Notice board" title="Notices">
-      {enabled && <InboxPanel campaignId={campaignId} userId={userId} />}
+      {enabled && (
+        <>
+          <InboxPanel campaignId={campaignId} userId={userId} />
+          <InboxPreferences campaignId={campaignId} userId={userId} />
+        </>
+      )}
     </CampPanel>
   )
 }

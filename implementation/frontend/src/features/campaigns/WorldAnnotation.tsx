@@ -1,5 +1,6 @@
 import { ViewTransition, useEffect, useRef, type RefObject } from 'react'
 import { Link } from 'react-router'
+import { CampaignInboxDot } from '../inbox/CampaignInboxDot'
 import type { CampaignListItem } from './campaignTypes'
 import { catalogueNumeral, planetKey } from './orreryLayout'
 import { leaderSegment } from './orreryLeader'
@@ -8,6 +9,8 @@ type WorldAnnotationProps = {
   campaign: CampaignListItem
   /** The campaign's planet, for the catalogue numeral and the leader line. */
   slot: number
+  /** The signed-in player, for the inbox dot. */
+  userId: string
   /** Members of the campaign, or undefined while the count loads. */
   memberCount: number | undefined
   memberCountFailed: boolean
@@ -29,6 +32,7 @@ function memberText(count: number | undefined, failed: boolean) {
 export function WorldAnnotation({
   campaign,
   slot,
+  userId,
   memberCount,
   memberCountFailed,
   onRetryMemberCount,
@@ -50,6 +54,7 @@ export function WorldAnnotation({
           >
             <h2 ref={headingRef} tabIndex={-1}>
               {campaign.name}
+              <CampaignInboxDot campaignId={campaign.id} userId={userId} />
             </h2>
           </ViewTransition>
           <div className="galaxy-details__meta">

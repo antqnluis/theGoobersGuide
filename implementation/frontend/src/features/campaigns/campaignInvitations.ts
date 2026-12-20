@@ -1,27 +1,9 @@
 import { supabase } from '../../lib/supabase'
 import { errorCopy, readErrorMessage } from '../../lib/rpcErrors'
 
-type IncomingInvitation = {
-  id: string
-  campaign_name: string
-  inviter_username: string | null
-}
-
 type OutgoingInvitation = {
   id: string
   recipient_username: string
-}
-
-export function incomingInvitationsOptions(userId: string) {
-  return {
-    queryKey: ['campaigns', 'invitations', 'incoming', userId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_my_campaign_invitations')
-      if (error) throw error
-      return (data ?? []) as IncomingInvitation[]
-    },
-    refetchOnWindowFocus: true,
-  } as const
 }
 
 export function outgoingInvitationsOptions(campaignId: string, userId: string) {

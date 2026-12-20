@@ -1,5 +1,10 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { fetchActivity, fetchInboxCounts, fetchNeedsYou } from './inboxService'
+import {
+  fetchActivity,
+  fetchInboxCounts,
+  fetchMutedCategories,
+  fetchNeedsYou,
+} from './inboxService'
 import type { InboxCount } from './inboxTypes'
 
 /** Everything the inbox caches for one player, so a single invalidation refreshes all of it. */
@@ -17,6 +22,12 @@ export const needsYouOptions = (userId: string, campaignId: string | null) =>
     queryKey: [...inboxKey(userId), 'needs-you', campaignId],
     queryFn: () => fetchNeedsYou(campaignId),
     refetchOnWindowFocus: true,
+  })
+
+export const mutedCategoriesOptions = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: [...inboxKey(userId), 'muted', campaignId],
+    queryFn: () => fetchMutedCategories(campaignId),
   })
 
 export const activityOptions = (userId: string, campaignId: string | null) =>

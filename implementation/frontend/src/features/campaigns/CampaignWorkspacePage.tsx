@@ -1,6 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ViewTransition, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { campaignCharactersOptions } from '../characters/characterQueries'
 import { CharacterTent, type TentView } from '../characters/CharacterTent'
@@ -42,6 +49,7 @@ import { campaignAppearancesOptions } from './camp/campAppearance'
 import { campaignCustomSpritesOptions } from './camp/campCustomSprites'
 import { useCampaignAppearance } from './useCampaignAppearance'
 import { useCampaignCustomSprite } from './useCampaignCustomSprite'
+import { campLocations, type CampLocationId } from './camp/campLayout'
 import { useCampToasts } from './camp/useCampToasts'
 import { useDestinationState } from './camp/useDestinationState'
 import { worldFor } from './camp/campBackground'
@@ -68,6 +76,11 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
   const location = useLocation()
   const navigate = useNavigate()
   const navigationType = useNavigationType()
+  const [searchParams] = useSearchParams()
+  const place = searchParams.get('place')
+  const openRequest = campLocations.some(({ id }) => id === place)
+    ? { id: place as CampLocationId, key: location.key }
+    : null
   const [isEditing, setIsEditing] = useState(false)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
   const deleteTriggerRef = useRef<HTMLButtonElement>(null)
@@ -365,6 +378,7 @@ function CampaignWorkspace({ campaignId }: { campaignId: string }) {
 
   return (
     <CampaignCamp
+      openRequest={openRequest}
       characterFolio={
         tent.screen.type === 'character' ||
         tent.screen.type === 'edit' ||

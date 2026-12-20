@@ -123,6 +123,7 @@ export function CampaignCamp({
   unsavedChanges = {},
   waiting = {},
   onDestinationChange,
+  openRequest = null,
   toasts = [],
   onDismissToast = () => {},
 }: {
@@ -174,6 +175,8 @@ export function CampaignCamp({
   waiting?: Partial<Record<CampLocationId, number>>
   /** Called with the open destination (or null when closed) each time it changes. */
   onDestinationChange?: (id: CampLocationId | null) => void
+  /** Opens a destination on arrival or when the link changes (an inbox link, `?place=`). */
+  openRequest?: { id: CampLocationId; key: string } | null
   /** Brief confirmations, shown inside the journal. */
   toasts?: readonly CampToast[]
   onDismissToast?: (id: number) => void
@@ -207,6 +210,7 @@ export function CampaignCamp({
     isDeleting,
     isOwner,
     scope: campRef,
+    request: openRequest,
   })
   const [leaveAsked, setLeaveAsked] = useState(false)
   // The campfire's flicker, handed to the open journal's light without re-rendering it.

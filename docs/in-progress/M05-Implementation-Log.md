@@ -53,7 +53,40 @@ Plan: [M05-Inbox.md](M05-Inbox.md). Newest entries last. Where this log and the 
 
 ### Open
 
-- The header button and popover are unit-tested but not yet checked visually in a browser.
-- Planet dots; retire `CampaignInvitationInbox` on the galaxy.
-- A mocked-browser spec for the inbox (`e2e/inbox.spec.ts`).
-- Phases 2 to 5.
+Closed by the entry below.
+
+## 2026-12-20 — Phases 2 to 5, planet dots, and retiring the galaxy invitation list
+
+### Done
+
+- **Phase 2** (`20261220120000_notify_campaign_events.sql`): A2, A3, A5 to A12 and A14, as AFTER triggers. Deleting a campaign writes one `campaign_deleted` (campaign_id null) and no departures, because the departure trigger ignores a campaign that is already gone.
+- **Phase 3** (`20261220130000_notify_party_and_adventures.sql`): `private.adventure_reader_ids` (compared with `visible_adventure_ids` for every account and adventure), A15 to A32.
+- **Phase 4** (`20261220140000_notify_notes_crafting_and_mutes.sql`): A33 to A36, A38, A39, `notification_preferences`, `set_notification_category_muted`, and mute handling in `private.notify`. Mute settings are in the Notice board (`InboxPreferences`).
+- **Phase 5** (`20261220150000_add_session_reminders.sql`): A13 by `pg_cron` every 15 minutes.
+- Frontend: a sentence and a route for every kind; camp destinations open from a link with `?place=` (`openRequest` in `CampaignCamp`); a dot and a spoken count beside a campaign in the galaxy list and detail plate (`CampaignInboxDot`); the galaxy "My invitations" disclosure, its test, and its CSS are removed, since the header inbox answers invitations.
+- Found while checking the header popover on a 375 px phone: it hung off the left edge, and Escape did nothing once the focused control had left the page. It now spans the screen on phones and Escape closes it from anywhere.
+
+### Deviations from the plan
+
+| Plan                                                     | As built                                                                                                                                                                                                                      | Why                                                                                                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `private.notify` is the only code that can fail quietly. | Every notification trigger function also catches its own errors and logs a warning.                                                                                                                                           | A bug in a trigger must never fail the player's action.                                                                     |
+| A38 computed inside `call_long_rest`.                    | A deferred constraint trigger on `crafting_rests` runs at the end of the transaction and counts the rest's visions.                                                                                                           | No rewrite of a large function, and it sees every vision of the rest. The DM is told about their own characters (no actor). |
+| A25 "visibility changes to campaign".                    | The database value is `party`: party members who could not read it and are not participants.                                                                                                                                  | Matches `visible_adventure_ids`.                                                                                            |
+| A32 suppresses the handoff's own writes.                 | Objectives, updates, and details written inside `attach_adventure_handoff` are quiet through a transaction-local `m05.quiet` set in `private.lock_handoff_target`; an adventure created in the same transaction is quiet too. | `ALTER FUNCTION … SET` of a custom setting is refused to a non-superuser, and the handoff functions needed no rewrite.      |
+| A33 and A35 per item.                                    | Grouped per author.                                                                                                                                                                                                           | An import writes many.                                                                                                      |
+| N11 opens the subject, or "no longer available".         | Opens the camp destination. The specific adventure, note, or NPC is not opened, and there is no "no longer available" page.                                                                                                   | The camp has no per-subject routes yet.                                                                                     |
+| Planet dots on the galaxy planets.                       | A dot in the campaign list and the detail plate, not on the WebGL planet.                                                                                                                                                     | Accessible, and needs no change to the shader scene.                                                                        |
+| A6: others get `member_left`.                            | The remover is not told.                                                                                                                                                                                                      | It is their own action.                                                                                                     |
+| Mutes UI in Phase 4 only for the camp.                   | Only inside a camp's Notice board; there is no global screen.                                                                                                                                                                 | Mutes are per campaign.                                                                                                     |
+
+### Verification (2026-12-20)
+
+| Command                                                       | Result                                                                                                                                                                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`, `npm run format:check`, `npm run build`       | Pass.                                                                                                                                                                                                                   |
+| `npm test`                                                    | 2419 tests pass.                                                                                                                                                                                                        |
+| `npx playwright test e2e/local-supabase-inbox-events.spec.ts` | Every kind, the reader-equivalence check, mutes, and reminders.                                                                                                                                                         |
+| `npx playwright test e2e/inbox.spec.ts`                       | 1 pass (mocked; phone viewport, no WebGL).                                                                                                                                                                              |
+| Old specs changed for the new triggers                        | Trigger lists in the notes, adventures, and handoffs catalog tests; notification counts in `local-supabase-inbox.spec.ts` and `local-supabase-inbox-camp.spec.ts` (the owner now also gets an invitation-answered row). |
+| `npm run test:e2e`                                            | Not run (graphical suite).                                                                                                                                                                                              |

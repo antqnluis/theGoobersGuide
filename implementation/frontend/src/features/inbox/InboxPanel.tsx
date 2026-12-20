@@ -7,24 +7,29 @@ import {
 import { campaignListOptions } from '../campaigns/campaignQueries'
 import { galaxyPlanetsOptions } from '../campaigns/galaxyPlanets'
 import { groupByDay } from './inboxDays'
-import { activityRoute, activitySentence } from './inboxKinds'
+import { activityRoute, activitySentence, isRequestKind } from './inboxKinds'
 import { activityOptions, inboxKey, needsYouOptions } from './inboxQueries'
 import { markAllNotificationsRead, markNotificationsRead } from './inboxService'
 import type { ActivityItem, NeedsYouItem } from './inboxTypes'
 import './inbox.css'
 
-function needsYouSentence(item: NeedsYouItem) {
+/** Inside one campaign's Notice board the campaign is already known, so its name is left out. */
+function needsYouSentence(item: NeedsYouItem, scoped: boolean) {
+  const inCampaign = scoped ? '' : ` in ${item.campaign_name}`
   switch (item.type) {
     case 'campaign_invitation':
       return `${item.actor_name ?? 'The campaign owner'} invited you to ${item.campaign_name}`
     case 'adventure_invitation':
-      return `You are invited to the adventure “${item.title}” in ${item.campaign_name}`
+      return `You are invited to the adventure “${item.title}”${inCampaign}`
     case 'adventure_approval':
-      return `A new participant in “${item.title}” needs your approval`
+      return `A new participant in “${item.title}”${inCampaign} needs your approval`
     case 'adventure_share':
-      return `Sharing “${item.title}” with the party needs your consent`
+      return `Sharing “${item.title}”${inCampaign} with the party needs your consent`
   }
 }
+
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
 /**
  * The inbox: "Needs you" (requests, read live so one disappears the moment it is answered) over
@@ -43,7 +48,13 @@ export function InboxPanel({
   const queryClient = useQueryClient()
   const needs = useQuery(needsYouOptions(userId, campaignId))
   const activity = useInfiniteQuery(activityOptions(userId, campaignId))
-  const items = activity.data?.pages.flatMap((page) => page.items) ?? []
+  const requests = needs.data ?? []
+  // A request that is still waiting is already shown above; its activity row is history only once
+  // it has been answered.
+  const waiting = new Set(requests.map((request) => request.id))
+  const items = (activity.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    (item) => !(isRequestKind(item.kind) && item.subject_id && waiting.has(item.subject_id)),
+  )
   const unread = items.filter((item) => !item.read_at)
   const refresh = () => queryClient.invalidateQueries({ queryKey: inboxKey(userId) })
 
@@ -71,7 +82,6 @@ export function InboxPanel({
 
   const pending = needs.isPending || activity.isPending
   const failed = needs.isError || activity.isError
-  const requests = needs.data ?? []
 
   function open(item: ActivityItem) {
     if (!item.read_at) markOne.mutate(item.id)
@@ -118,10 +128,10 @@ export function InboxPanel({
               )}
             </p>
           )}
-          <ul className="inbox-list">
+          <ul className="inbox-list inbox-list--requests">
             {requests.map((request) => (
-              <li className="inbox-item inbox-item--request" key={`${request.type}:${request.id}`}>
-                <p className="inbox-sentence">{needsYouSentence(request)}</p>
+              <li className="inbox-request" key={`${request.type}:${request.id}`}>
+                <p className="inbox-sentence">{needsYouSentence(request, campaignId !== null)}</p>
                 {request.type === 'campaign_invitation' ? (
                   <div className="inbox-actions">
                     {([true, false] as const).map((accept) => (
@@ -141,13 +151,16 @@ export function InboxPanel({
                   </div>
                 ) : (
                   request.campaign_id && (
-                    <Link
-                      className="inbox-action"
-                      onClick={onNavigate}
-                      to={`/app/campaigns/${request.campaign_id}`}
-                    >
-                      Open {request.campaign_name}
-                    </Link>
+                    <div className="inbox-actions">
+                      <Link
+                        className="inbox-action inbox-action--primary"
+                        onClick={onNavigate}
+                        to={`/app/campaigns/${request.campaign_id}?place=adventures`}
+                      >
+                        Open Adventures
+                        <span className="visually-hidden"> in {request.campaign_name}</span>
+                      </Link>
+                    </div>
                   )
                 )}
               </li>
@@ -188,29 +201,32 @@ export function InboxPanel({
                   return (
                     <li className="inbox-item" data-unread={!item.read_at} key={item.id}>
                       <span aria-hidden="true" className="inbox-dot" />
-                      {route ? (
-                        <Link className="inbox-sentence" onClick={() => open(item)} to={route}>
-                          {sentence}
-                        </Link>
-                      ) : (
-                        <p className="inbox-sentence">{sentence}</p>
-                      )}
-                      <time className="inbox-time" dateTime={item.created_at}>
-                        {new Date(item.created_at).toLocaleTimeString(undefined, {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        })}
-                      </time>
-                      {!item.read_at && (
-                        <button
-                          aria-label={`Mark as read: ${sentence}`}
-                          className="inbox-action inbox-action--quiet"
-                          onClick={() => markOne.mutate(item.id)}
-                          type="button"
-                        >
-                          Mark read
-                        </button>
-                      )}
+                      <div className="inbox-body">
+                        {route ? (
+                          <Link className="inbox-sentence" onClick={() => open(item)} to={route}>
+                            {!item.read_at && <span className="visually-hidden">Unread: </span>}
+                            {sentence}
+                          </Link>
+                        ) : (
+                          <p className="inbox-sentence">
+                            {!item.read_at && <span className="visually-hidden">Unread: </span>}
+                            {sentence}
+                          </p>
+                        )}
+                        <p className="inbox-meta">
+                          <time dateTime={item.created_at}>{timeOf(item.created_at)}</time>
+                          {!item.read_at && (
+                            <button
+                              aria-label={`Mark as read: ${sentence}`}
+                              className="inbox-action inbox-action--quiet"
+                              onClick={() => markOne.mutate(item.id)}
+                              type="button"
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </p>
+                      </div>
                     </li>
                   )
                 })}
@@ -219,7 +235,7 @@ export function InboxPanel({
           ))}
           {activity.hasNextPage && (
             <button
-              className="inbox-action"
+              className="inbox-action inbox-action--wide"
               disabled={activity.isFetchingNextPage}
               onClick={() => void activity.fetchNextPage()}
               type="button"

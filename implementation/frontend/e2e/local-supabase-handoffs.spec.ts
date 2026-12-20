@@ -125,7 +125,7 @@ test.describe('catalog and privileges', () => {
          where tgrelid = 'public.adventure_handoffs'::regclass and not tgisinternal;`,
         {},
       ),
-    ).toBe('adventure_handoffs_guard_insert')
+    ).toBe('adventure_handoffs_guard_insert,adventure_handoffs_notify_insert')
 
     // H12: the link columns clear on deletion; sources go with the adventure.
     expect(

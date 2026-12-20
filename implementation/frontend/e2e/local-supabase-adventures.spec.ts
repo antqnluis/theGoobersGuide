@@ -187,15 +187,17 @@ test.describe('catalog and privileges', () => {
       )
     // M6 adds the reconcile-on-archive trigger and the deferred consent constraint triggers.
     expect(triggers('adventures')).toBe(
-      'adventures_check_share_consent,adventures_guard_write,adventures_reconcile_on_archive,adventures_set_updated_at',
+      'adventures_check_share_consent,adventures_guard_write,adventures_notify_changed,adventures_notify_created,adventures_reconcile_on_archive,adventures_set_updated_at',
     )
     expect(triggers('adventure_participants')).toBe(
-      'adventure_participants_after_delete,adventure_participants_check_share_consent,adventure_participants_guard_write',
+      'adventure_participants_after_delete,adventure_participants_check_share_consent,adventure_participants_guard_write,adventure_participants_notify_insert,adventure_participants_notify_update',
     )
     expect(triggers('adventure_objectives')).toBe(
-      'adventure_objectives_guard_write,adventure_objectives_set_updated_at',
+      'adventure_objectives_guard_write,adventure_objectives_notify_insert,adventure_objectives_notify_update,adventure_objectives_set_updated_at',
     )
-    expect(triggers('adventure_updates')).toBe('adventure_updates_guard_insert')
+    expect(triggers('adventure_updates')).toBe(
+      'adventure_updates_guard_insert,adventure_updates_notify_insert',
+    )
 
     // M6 D9: the departure hook now handles adventure participations.
     expect(

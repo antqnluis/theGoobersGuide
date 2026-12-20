@@ -209,8 +209,9 @@ test.describe('member_joined (A4)', () => {
       expect(await kinds(owner)).toEqual([])
 
       await invite(owner, campaignId, first)
-      expect(await kinds(owner)).toEqual(['member_joined'])
-      expect((await inbox(owner))[0]).toMatchObject({
+      // The owner also hears that the invitation was answered (A2).
+      expect(await kinds(owner)).toEqual(['campaign_invitation_answered', 'member_joined'])
+      expect((await inbox(owner)).find((row) => row.kind === 'member_joined')).toMatchObject({
         campaign_id: campaignId,
         actor_id: first.id,
         read_at: null,
@@ -219,12 +220,17 @@ test.describe('member_joined (A4)', () => {
       expect(await kinds(first)).toEqual(['campaign_invited'])
 
       await invite(owner, campaignId, second)
-      expect(await kinds(owner)).toEqual(['member_joined', 'member_joined'])
+      expect(await kinds(owner)).toEqual([
+        'campaign_invitation_answered',
+        'member_joined',
+        'campaign_invitation_answered',
+        'member_joined',
+      ])
       expect(await kinds(first)).toEqual(['campaign_invited', 'member_joined'])
       expect(await kinds(second)).toEqual(['campaign_invited'])
       expect(await kinds(outsider)).toEqual([])
 
-      expect(await counts(owner)).toEqual([{ campaign_id: campaignId, needs_you: 0, unread: 2 }])
+      expect(await counts(owner)).toEqual([{ campaign_id: campaignId, needs_you: 0, unread: 4 }])
     } finally {
       await cleanup(players, [campaignId])
     }
@@ -244,7 +250,7 @@ test.describe('long_rest_called (A37)', () => {
       expect(await kinds(guest)).toEqual(['campaign_invited', 'long_rest_called'])
       const rest = (await inbox(guest))[1]
       expect(rest).toMatchObject({ campaign_id: campaignId, actor_id: owner.id, read_at: null })
-      expect(await kinds(owner)).toEqual(['member_joined'])
+      expect(await kinds(owner)).toEqual(['campaign_invitation_answered', 'member_joined'])
       expect(await kinds(outsider)).toEqual([])
     } finally {
       await cleanup(players, [campaignId])

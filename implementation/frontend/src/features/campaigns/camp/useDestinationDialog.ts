@@ -14,14 +14,25 @@ export function useDestinationDialog({
   isDeleting,
   cancelDelete,
   scope,
+  request = null,
 }: {
   isOwner: boolean
   isDeleting: boolean
   cancelDelete: () => void
   /** Element that contains every control carrying `data-location`. */
   scope: RefObject<HTMLElement | null>
+  /**
+   * A destination asked for from outside (an inbox link). Each new `key` opens its destination
+   * once; it does not reopen after being closed.
+   */
+  request?: { id: CampLocationId; key: string } | null
 }) {
   const [selectedId, setSelectedId] = useState<CampLocationId | null>(null)
+  const [handledKey, setHandledKey] = useState<string | null>(null)
+  if (request && request.key !== handledKey) {
+    setHandledKey(request.key)
+    setSelectedId(request.id)
+  }
   const dialogRef = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)

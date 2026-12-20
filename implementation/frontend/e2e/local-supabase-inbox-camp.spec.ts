@@ -23,8 +23,8 @@ test('a player sees a joiner in the header inbox and at the camp notice board, a
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page).toHaveURL(/\/app\/campaigns$/)
 
-    // The header badge counts the joiner, and the popover lists it.
-    const trigger = page.getByRole('button', { name: 'Inbox, 1 new' })
+    // The header badge counts the answer and the joiner, and the popover lists them.
+    const trigger = page.getByRole('button', { name: 'Inbox, 2 new' })
     await expect(trigger).toBeVisible()
     await trigger.click()
     const popover = page.getByRole('region', { name: 'Inbox' })
@@ -35,7 +35,7 @@ test('a player sees a joiner in the header inbox and at the camp notice board, a
     // The camp's Places list counts it too, and the Notices page shows only this campaign.
     await page.goto(`/app/campaigns/${campaignId}`)
     const places = page.getByRole('list', { name: 'Camp places' })
-    await places.getByRole('button', { name: 'Notices, 1 new' }).click()
+    await places.getByRole('button', { name: 'Notices, 2 new' }).click()
     const dialog = page.getByRole('dialog', { name: 'Notices' })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText(`${guest.username} joined Notice board camp`)).toBeVisible()
@@ -44,7 +44,7 @@ test('a player sees a joiner in the header inbox and at the camp notice board, a
     await expect(dialog.getByRole('button', { name: 'Mark all read' })).toBeHidden()
     await dialog.getByRole('button', { name: 'Back to camp' }).click()
     await expect(places.getByRole('button', { name: /^Notices/ })).toBeVisible()
-    await expect(places.getByRole('button', { name: 'Notices, 1 new' })).toBeHidden()
+    await expect(places.getByRole('button', { name: 'Notices, 2 new' })).toBeHidden()
   } finally {
     await context.close()
     await cleanup(players, [campaignId])
@@ -70,10 +70,10 @@ test('inside a camp, "Back to campaigns" counts news from everywhere else', asyn
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page).toHaveURL(/\/app\/campaigns$/)
 
-    // The joiner is news for the busy camp, so the quiet camp's way out shows it.
+    // The answer and the joiner are news for the busy camp, so the quiet camp's way out shows it.
     await page.goto(`/app/campaigns/${quiet}`)
     await expect(
-      page.getByRole('link', { name: 'Back to campaigns 1 new in other campaigns' }),
+      page.getByRole('link', { name: 'Back to campaigns 2 new in other campaigns' }),
     ).toBeVisible()
 
     // Inside the busy camp that news is local, so the link carries nothing.

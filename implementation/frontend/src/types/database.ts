@@ -611,6 +611,7 @@ export type Database = {
           location: string
           next_session_at: string | null
           next_session_note: string
+          next_session_reminded_for: string | null
           objective: string
           ruleset: string
           situation: string
@@ -629,6 +630,7 @@ export type Database = {
           location?: string
           next_session_at?: string | null
           next_session_note?: string
+          next_session_reminded_for?: string | null
           objective?: string
           ruleset?: string
           situation?: string
@@ -646,6 +648,7 @@ export type Database = {
           location?: string
           next_session_at?: string | null
           next_session_note?: string
+          next_session_reminded_for?: string | null
           objective?: string
           ruleset?: string
           situation?: string
@@ -1587,6 +1590,7 @@ export type Database = {
           category: string
           groupable: boolean
           kind: string
+          mutable: boolean
           survives_departure: boolean
         }
         ComputedFields: never
@@ -1594,15 +1598,54 @@ export type Database = {
           category: string
           groupable?: boolean
           kind: string
+          mutable?: boolean
           survives_departure?: boolean
         }
         Update: {
           category?: string
           groupable?: boolean
           kind?: string
+          mutable?: boolean
           survives_departure?: boolean
         }
         Relationships: []
+      }
+      notification_preferences: {
+        Row: {
+          campaign_id: string
+          muted_categories: string[]
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          muted_categories?: string[]
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          muted_categories?: string[]
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_campaign_id_fkey'
+            columns: ['campaign_id']
+            isOneToOne: false
+            referencedRelation: 'campaigns'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notification_preferences_profile_id_fkey'
+            columns: ['profile_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -1994,6 +2037,10 @@ export type Database = {
       }
       set_character_status: {
         Args: { p_character_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_notification_category_muted: {
+        Args: { p_campaign_id: string; p_category: string; p_muted: boolean }
         Returns: undefined
       }
       transfer_campaign_ownership: {

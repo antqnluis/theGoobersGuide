@@ -90,3 +90,30 @@ export async function markAllNotificationsRead(campaignId: string | null) {
   })
   if (error) throw error
 }
+
+export const mutableCategories = ['campaign', 'party', 'adventures', 'notes', 'crafting'] as const
+export type MutableCategory = (typeof mutableCategories)[number]
+
+/** The categories this player muted in one campaign (empty when none). */
+export async function fetchMutedCategories(campaignId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('notification_preferences')
+    .select('muted_categories')
+    .eq('campaign_id', campaignId)
+    .maybeSingle()
+  if (error) throw error
+  return data?.muted_categories ?? []
+}
+
+export async function setCategoryMuted(
+  campaignId: string,
+  category: MutableCategory,
+  muted: boolean,
+) {
+  const { error } = await supabase.rpc('set_notification_category_muted', {
+    p_campaign_id: campaignId,
+    p_category: category,
+    p_muted: muted,
+  })
+  if (error) throw error
+}

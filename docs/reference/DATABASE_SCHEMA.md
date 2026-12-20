@@ -480,4 +480,49 @@ Anyone who isn't the character's owner or a current member, or who names a chara
 - **Deleting a character** deletes its visions and saved recipes. **Deleting a campaign** deletes its rests, library links and, through its characters, visions. **Deleting a library** deletes its catalogue, visions and saved recipes, and clears inventory links. **Deleting the DM's account** deletes their libraries.
 - **Ownership transfer** leaves enabled libraries enabled. The new owner can turn them off but can't browse or import into them.
 
+## Inbox and notifications
+
+What happened while a player was away. Planned in `docs/in-progress/M05-Inbox.md`; deviations are in its log.
+
+### Tables
+
+- `notification_kinds`: the catalogue. `kind`, `category` (`request`, `campaign`, `party`, `adventures`, `notes`, `crafting`), `groupable`, `survives_departure`, `mutable`. Adding a kind is one insert. Clients can only select.
+- `notifications`: one row per recipient. `recipient_id`, `campaign_id` (null for things outside any campaign, such as an invitation or a deleted campaign), `kind`, `subject_type`, `subject_id`, `actor_id`, `payload` (a snapshot of at most 2 KB, always with `actor_name`), `group_count`, `created_at`, `read_at`. Clients can only select their own visible rows. Nothing writes except `private.notify`, and `read_at` changes only through the mark-read RPCs.
+- `notification_preferences`: `(profile_id, campaign_id, muted_categories)`. Clients can only select their own rows.
+- `campaign_overviews.next_session_reminded_for`: the `next_session_at` already reminded. Clients cannot write it.
+
+### Rules
+
+- **Visibility:** a row is visible to its recipient when `campaign_id` is null, the campaign is current, or its kind survives departure (`member_removed`, `ownership_transferred`, `campaign_deleted`).
+- **Writing:** AFTER triggers on the source tables call `private.notify(recipients, campaign, kind, subject_type, subject_id, actor, payload)`. The actor is never a recipient. Failures are logged as warnings and never fail the action. Request kinds (`campaign_invited`, `adventure_invited`, `adventure_proposal_pending`, `adventure_share_requested`) are born read: the request itself is read live by `get_my_needs_you`.
+- **Recipients:** `private.campaign_member_ids`, `private.adventure_participant_ids`, and `private.adventure_reader_ids`, which mirrors `private.visible_adventure_ids`; a test compares them for every account and adventure. A private adventure's activity, a private note or NPC, and a private sheet reach nobody else.
+- **Grouping:** an unread row with the same recipient, kind, and subject from the last 6 hours is updated (`group_count + 1`) instead of inserted. Shared notes and NPCs group per author, edits per row.
+- **Retention:** read rows older than 90 days, and read rows beyond the newest 200, are trimmed on write. Unread rows are never deleted.
+- **Muting:** a muted category in a campaign writes nothing for that player. Requests and the three safety kinds cannot be muted.
+- **Quiet writes:** objectives, updates, and details written by a handoff, or inside the transaction that created an adventure, are not reported one by one. `attach_adventure_handoff` reports once (`adventure_handoff_attached`).
+
+### Kinds
+
+| Category   | Kinds                                                                                                                                                                                                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requests   | `campaign_invited`, `adventure_invited`, `adventure_proposal_pending`, `adventure_share_requested`                                                                                                                                                                                                               |
+| Campaign   | `campaign_invitation_answered`, `campaign_invitation_cancelled`, `member_joined`, `member_left`, `member_removed`, `ownership_transferred`, `campaign_renamed`, `campaign_deleted`, `overview_announcement`, `overview_updated`, `next_session_scheduled`, `next_session_soon`, `camp_appearance_changed`        |
+| Party      | `character_joined_party`, `character_left_party`, `character_status_changed`, `sheet_shared`                                                                                                                                                                                                                     |
+| Adventures | `adventure_created_main`, `adventure_invitation_answered`, `adventure_participant_left`, `adventure_shared`, `adventure_archived`, `adventure_status_changed`, `adventure_details_edited`, `adventure_objective_added`, `adventure_objective_completed`, `adventure_update_posted`, `adventure_handoff_attached` |
+| Notes      | `note_shared`, `note_edited`, `npc_shared`, `npc_edited`                                                                                                                                                                                                                                                         |
+| Crafting   | `long_rest_called`, `visions_revealed` (counts only, to the character's owner), `crafting_library_changed` (no library name)                                                                                                                                                                                     |
+
+### RPCs
+
+| Function                                                                        | Behaviour                                                                                                                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_my_needs_you(p_campaign_id)`                                               | Pending requests, read live from their source tables. Null returns everything, including campaign invitations.                                         |
+| `count_my_inbox()`                                                              | One row per campaign (and one with a null campaign) with `needs_you` and `unread`. The badge is their sum.                                             |
+| `mark_notifications_read(p_ids)` / `mark_all_notifications_read(p_campaign_id)` | Mark the caller's own visible rows read. Return how many.                                                                                              |
+| `set_notification_category_muted(p_campaign_id, p_category, p_muted)`           | A member mutes or unmutes `campaign`, `party`, `adventures`, `notes`, or `crafting`. Errors: `inbox_campaign_unavailable`, `inbox_preference_invalid`. |
+
+### Realtime and reminders
+
+`notifications` is in the `supabase_realtime` publication (inserts and updates); the app listens on one channel filtered to `recipient_id`. `private.send_session_reminders()` tells every member once, about 24 hours before `next_session_at`, and again if it is rescheduled. A pg_cron job (`m05-session-reminders`, every 15 minutes) runs it. The migration schedules the job if `pg_cron` can be created and otherwise logs a warning, so confirm the extension on the hosted project.
+
 Apply schema changes to an existing local stack from `implementation/backend` with `npm run db:migrate`.

@@ -19,18 +19,21 @@ function campElement({
   cancelDelete = vi.fn(),
   unsavedChanges = {},
   waiting,
+  openRequest,
 }: {
   isOwner?: boolean
   isDeleting?: boolean
   cancelDelete?: () => void
   unsavedChanges?: UnsavedChanges
   waiting?: Partial<Record<CampLocationId, number>>
+  openRequest?: { id: CampLocationId; key: string } | null
 } = {}) {
   return (
     <CampaignCamp
       cancelDelete={cancelDelete}
       unsavedChanges={unsavedChanges}
       waiting={waiting}
+      openRequest={openRequest}
       isDeleting={isDeleting}
       isOwner={isOwner}
       notice={null}
@@ -378,5 +381,29 @@ describe('CampaignCamp waiting count', () => {
   it('puts a count only on the entries it is given', () => {
     renderCamp({ waiting: { adventures: 3 } })
     expect(screen.getByRole('button', { name: /^Notes/ })).not.toHaveTextContent('(')
+  })
+})
+
+describe('CampaignCamp opening a destination from a link', () => {
+  const state = () => document.querySelector('[data-camp-state]')?.getAttribute('data-camp-state')
+
+  it('opens the requested destination on arrival, once per link', async () => {
+    const user = userEvent.setup()
+    const request = { id: 'adventures', key: 'k1' } as const
+    const { rerender } = render(campElement({ openRequest: request }))
+    expect(state()).toBe('adventures')
+
+    await user.click(screen.getByRole('button', { name: 'Back to camp' }))
+    expect(state()).toBe('idle')
+    // The same link does not reopen it; a new one does.
+    rerender(campElement({ openRequest: request }))
+    expect(state()).toBe('idle')
+    rerender(campElement({ openRequest: { id: 'party', key: 'k2' } }))
+    expect(state()).toBe('party')
+  })
+
+  it('keeps the owner-only settings closed to a member', () => {
+    render(campElement({ isOwner: false, openRequest: { id: 'settings', key: 'k1' } }))
+    expect(state()).toBe('idle')
   })
 })

@@ -17,22 +17,22 @@ export function InboxButton({ userId }: { userId: string }) {
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setExpanded(false)
     }
+    // Escape works from anywhere, including after the focused control left the page.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setExpanded(false)
+      trigger.current?.focus()
+    }
     document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', escape)
+    }
   }, [expanded])
 
   return (
-    <div
-      className="inbox-button"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && expanded) {
-          event.stopPropagation()
-          setExpanded(false)
-          trigger.current?.focus()
-        }
-      }}
-      ref={root}
-    >
+    <div className="inbox-button" ref={root}>
       <button
         aria-controls="inbox-popover"
         aria-expanded={expanded}
@@ -51,6 +51,19 @@ export function InboxButton({ userId }: { userId: string }) {
       </button>
       {expanded && (
         <div aria-label="Inbox" className="inbox-popover" id="inbox-popover" role="region">
+          <div className="inbox-popover__bar">
+            <h2 className="inbox-popover__title">Inbox</h2>
+            <button
+              className="inbox-action inbox-action--quiet"
+              onClick={() => {
+                setExpanded(false)
+                trigger.current?.focus()
+              }}
+              type="button"
+            >
+              Close
+            </button>
+          </div>
           <InboxPanel campaignId={null} onNavigate={() => setExpanded(false)} userId={userId} />
         </div>
       )}

@@ -311,6 +311,7 @@ function CampaignSelector({ userId }: { userId: string }) {
             {selectedPlanet && selectedCampaign && (
               <WorldAnnotation
                 campaign={selectedCampaign}
+                userId={userId}
                 headingRef={detailsHeadingRef}
                 slot={selectedPlanet.slot}
                 memberCount={memberCount}

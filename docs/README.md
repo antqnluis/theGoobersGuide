@@ -13,10 +13,10 @@ Docs are grouped by status. When a doc's status changes, move it to the matching
 
 ## In progress
 
-| Doc                                                       | Status                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [M05 — Inbox and Notifications](in-progress/M05-Inbox.md) | Phase 1 in progress (2026-12-20). [Log](in-progress/M05-Implementation-Log.md). |
-| [M06 — DM Screen and Co-DM](in-progress/M06-DM-Screen.md) | Proposed 2026-12-19, after M05. Awaiting review of S1–S4.                       |
+| Doc                                                       | Status                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [M05 — Inbox and Notifications](in-progress/M05-Inbox.md) | All five phases built (2026-12-20), awaiting review. [Log](in-progress/M05-Implementation-Log.md). |
+| [M06 — DM Screen and Co-DM](in-progress/M06-DM-Screen.md) | Proposed 2026-12-19, after M05. Awaiting review of S1–S4.                                          |
 
 ## Completed
 

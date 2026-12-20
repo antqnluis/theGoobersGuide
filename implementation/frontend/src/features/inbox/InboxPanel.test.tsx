@@ -119,6 +119,74 @@ describe('InboxPanel', () => {
     await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledWith(null))
   })
 
+  it('does not repeat a waiting request in the activity, but keeps it once answered', async () => {
+    vi.mocked(fetchNeedsYou).mockResolvedValue([invitation])
+    vi.mocked(fetchActivity).mockResolvedValue({
+      items: [
+        activity({
+          id: 'n3',
+          kind: 'campaign_invited',
+          campaign_id: null,
+          subject_id: 'inv1',
+          read_at: '2026-12-20',
+        }),
+        activity({
+          id: 'n4',
+          kind: 'campaign_invited',
+          campaign_id: null,
+          subject_id: 'answered',
+          actor_name: 'Dov',
+          campaign_name: 'Far Shore',
+          read_at: '2026-12-20',
+        }),
+      ],
+      nextCursor: null,
+    })
+    setup()
+    expect(await screen.findByText('Dov invited you to Far Shore')).toBeInTheDocument()
+    expect(screen.getAllByText(/invited you to/)).toHaveLength(2)
+    expect(
+      screen.queryByText('Tomas invited you to The Red Hand', { selector: 'li p' }),
+    ).toBeTruthy()
+    expect(screen.getAllByText('Tomas invited you to The Red Hand')).toHaveLength(1)
+  })
+
+  it('names the campaign in an adventure request, except inside that campaign', async () => {
+    const request: NeedsYouItem = {
+      type: 'adventure_invitation',
+      id: 'p1',
+      campaign_id: 'c1',
+      campaign_name: 'Lantern Vale',
+      subject_id: 'a1',
+      title: 'The Vault',
+      created_at: new Date().toISOString(),
+    }
+    vi.mocked(fetchNeedsYou).mockResolvedValue([request])
+    setup()
+    expect(
+      await screen.findByText('You are invited to the adventure “The Vault” in Lantern Vale'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Open Adventures/ })).toHaveAttribute(
+      'href',
+      '/app/campaigns/c1?place=adventures',
+    )
+    cleanup()
+    setup('c1')
+    expect(
+      await screen.findByText('You are invited to the adventure “The Vault”'),
+    ).toBeInTheDocument()
+  })
+
+  it('marks unread rows for screen readers as well as by the dot', async () => {
+    vi.mocked(fetchActivity).mockResolvedValue({
+      items: [activity(), activity({ id: 'n2', read_at: '2026-12-20' })],
+      nextCursor: null,
+    })
+    setup()
+    await screen.findByText('Today')
+    expect(screen.getAllByText('Unread:', { exact: false })).toHaveLength(1)
+  })
+
   it('scopes every query to one campaign when given one', async () => {
     setup('c1')
     await screen.findByText('Nothing new since you were last here.')

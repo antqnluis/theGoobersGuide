@@ -1,3 +1,69 @@
+/*
+ * The inbox appears in three rooms and wears each one (DESIGN.md, "The Three Rooms Rule"):
+ * plain paper on the plain pages, the galaxy's night plate in the header over the sky, and the
+ * parchment journal on the camp's Notice board. One structure, three sets of tokens: every colour
+ * below is an --inbox-* token, set per room.
+ */
+
+:root {
+  --inbox-surface: var(--color-paper-light);
+  --inbox-plate: var(--color-paper);
+  --inbox-ink: var(--color-ink);
+  --inbox-soft: var(--color-ink-soft);
+  --inbox-rule: var(--color-rule);
+  --inbox-line: #606b60;
+  --inbox-accent: var(--color-oxblood);
+  --inbox-primary: var(--color-oxblood);
+  --inbox-primary-line: #5d1f27;
+  --inbox-primary-ink: var(--color-paper-light);
+  --inbox-hover: var(--color-ink);
+  --inbox-hover-ink: var(--color-paper-light);
+  --inbox-focus: var(--color-focus);
+  --inbox-key: none;
+  --inbox-key-pressed: none;
+  --inbox-radius: var(--radius-control);
+}
+
+/* The header, over the galaxy's sky: the same plate as the campaign list beside it. */
+.galaxy-shell .inbox-popover {
+  --inbox-surface: #111021f2;
+  --inbox-plate: #1c1830;
+  --inbox-ink: #f4efff;
+  --inbox-soft: #c3bdd7;
+  --inbox-rule: #d8cbff32;
+  --inbox-line: #d8cbff70;
+  --inbox-accent: #f5d3ae;
+  --inbox-primary: #f5d3ae;
+  --inbox-primary-line: #f5d3ae;
+  --inbox-primary-ink: #261826;
+  --inbox-hover: #312743;
+  --inbox-hover-ink: #f4efff;
+  --inbox-focus: #d2baff;
+}
+
+/* The Notice board, on parchment, with the journal's pressed-key buttons. */
+.camp-panel .inbox-panel,
+.camp-panel .inbox-preferences {
+  --inbox-surface: transparent;
+  --inbox-plate: var(--journal-field);
+  --inbox-ink: var(--journal-ink);
+  --inbox-soft: var(--journal-ink-soft);
+  --inbox-rule: var(--journal-rule);
+  --inbox-line: var(--journal-line);
+  --inbox-accent: var(--journal-oxblood);
+  --inbox-primary: var(--journal-oxblood);
+  --inbox-primary-line: var(--journal-oxblood-deep);
+  --inbox-primary-ink: #fff4e0;
+  --inbox-hover: #dccb9f;
+  --inbox-hover-ink: var(--journal-ink);
+  --inbox-focus: var(--journal-focus);
+  --inbox-key: 0 3px 0 var(--journal-line);
+  --inbox-key-pressed: 0 1px 0 var(--journal-line);
+  --inbox-radius: var(--journal-radius);
+}
+
+/* The header button ---------------------------------------------------------------------- */
+
 .inbox-button {
   position: relative;
 }
@@ -16,171 +82,9 @@
   background: var(--color-oxblood);
   font-size: 0.75rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
   text-align: center;
-}
-
-.inbox-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 40;
-  width: min(420px, 92vw);
-  max-height: min(70vh, 560px);
-  overflow-y: auto;
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-control);
-  color: var(--color-ink);
-  background: var(--color-paper-light);
-  box-shadow: var(--shadow-panel);
-  text-align: left;
-}
-
-.inbox-panel {
-  display: grid;
-  gap: 16px;
-  padding: 14px 16px 16px;
-  font-size: 0.92rem;
-}
-
-.inbox-heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.inbox-heading {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-}
-
-.inbox-count {
-  margin-left: 4px;
-  color: var(--color-oxblood);
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-}
-
-.inbox-day {
-  margin: 10px 0 4px;
-  color: var(--color-ink-soft);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.inbox-list {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.inbox-item {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: 4px 8px;
-  padding: 6px 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 45%, transparent);
-}
-
-.inbox-item--request {
-  grid-template-columns: minmax(0, 1fr);
-  padding: 8px 10px;
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-control);
-  background: var(--color-paper);
-}
-
-.inbox-sentence {
-  min-width: 0;
-  margin: 0;
-  color: inherit;
-  overflow-wrap: anywhere;
-}
-
-a.inbox-sentence {
-  text-decoration-color: var(--color-rule);
-  text-underline-offset: 2px;
-}
-
-.inbox-item[data-unread='true'] .inbox-sentence {
-  font-weight: 700;
-}
-
-.inbox-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.inbox-item[data-unread='true'] .inbox-dot {
-  background: var(--color-oxblood);
-}
-
-.inbox-time {
-  color: var(--color-ink-soft);
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.inbox-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.inbox-action {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid #606b60;
-  border-radius: var(--radius-control);
-  color: var(--color-ink);
-  background: transparent;
-  font-size: 0.85rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.inbox-action:hover:not(:disabled) {
-  color: var(--color-paper-light);
-  background: var(--color-ink);
-}
-
-.inbox-action--primary {
-  border-color: var(--color-forest);
-  color: var(--color-paper-light);
-  background: var(--color-forest);
-}
-
-.inbox-action--quiet {
-  border-color: transparent;
-  color: var(--color-ink-soft);
-  font-size: 0.78rem;
-  text-decoration: underline;
-}
-
-.inbox-action:focus-visible,
-.inbox-trigger:focus-visible,
-a.inbox-sentence:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.inbox-message,
-.inbox-error {
-  margin: 0;
-  color: var(--color-ink-soft);
-}
-
-.inbox-error {
-  color: var(--color-oxblood);
 }
 
 /* On the camp's dark header, beside "Back to campaigns". */
@@ -188,4 +92,418 @@ a.inbox-sentence:focus-visible {
   margin-left: 2px;
   color: var(--camp-cream, var(--color-paper-light));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--camp-cream, #fff) 55%, transparent);
+}
+
+.inbox-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  width: min(420px, 92vw);
+  max-height: min(70vh, 560px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--inbox-rule);
+  border-radius: var(--inbox-radius);
+  color: var(--inbox-ink);
+  background: var(--inbox-surface);
+  box-shadow: 0 12px 32px rgb(34 41 34 / 0.18);
+  text-align: left;
+}
+
+.galaxy-shell .inbox-popover {
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgb(3 2 10 / 55%);
+  backdrop-filter: blur(12px);
+}
+
+.inbox-popover__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 0 16px;
+}
+
+.inbox-popover__title {
+  margin: 0;
+  font: 600 1.15rem/1.2 var(--font-display);
+}
+
+.inbox-popover .inbox-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--inbox-line) transparent;
+}
+
+/* The list ------------------------------------------------------------------------------- */
+
+.inbox-panel {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 10px 16px 16px;
+  color: var(--inbox-ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.camp-panel .inbox-panel {
+  padding: 0;
+  font-size: 0.95rem;
+}
+
+.inbox-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.inbox-heading-row .inbox-heading {
+  margin: 0;
+}
+
+.inbox-heading {
+  margin: 0 0 8px;
+  font: 600 1.05rem/1.2 var(--font-display);
+}
+
+.inbox-count {
+  margin-left: 6px;
+  color: var(--inbox-accent);
+  font: 700 0.85rem/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-day {
+  margin: 14px 0 2px;
+  color: var(--inbox-soft);
+  font: 700 0.75rem/1.2 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.inbox-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-list--requests {
+  gap: 8px;
+}
+
+/* A request is a plate with its decision on it: the sentence, then the buttons. */
+.inbox-request {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--inbox-rule);
+  border-radius: var(--inbox-radius);
+  background: var(--inbox-plate);
+}
+
+.camp-panel .inbox-request {
+  box-shadow:
+    inset 0 0 0 3px var(--journal-field),
+    inset 0 0 0 4px var(--journal-rule);
+  padding: 16px;
+}
+
+.inbox-sentence {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+a.inbox-sentence {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a.inbox-sentence:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* An activity row: a dot, the sentence, and one quiet line under it. */
+.inbox-item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--inbox-rule) 60%, transparent);
+}
+
+.inbox-item:last-child {
+  border-bottom: 0;
+}
+
+.inbox-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 0.5em;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.inbox-item[data-unread='true'] .inbox-dot {
+  background: var(--inbox-accent);
+}
+
+/* Unread reads at full ink, read sits back; no wall of bold. */
+.inbox-item[data-unread='false'] .inbox-sentence {
+  color: var(--inbox-soft);
+}
+
+.inbox-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 2px 0 0;
+  color: var(--inbox-soft);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons -------------------------------------------------------------------------------- */
+
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inbox-action {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 14px;
+  border: 1px solid var(--inbox-line);
+  border-radius: var(--inbox-radius);
+  color: var(--inbox-ink);
+  background: transparent;
+  box-shadow: var(--inbox-key);
+  font: 700 0.85rem/1.2 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    transform 80ms ease-out;
+}
+
+.inbox-actions .inbox-action {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+
+.inbox-action:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--inbox-hover-ink);
+  background: var(--inbox-hover);
+}
+
+.inbox-action:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(2px);
+  box-shadow: var(--inbox-key-pressed);
+}
+
+.inbox-action:disabled,
+.inbox-action[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.inbox-action--primary {
+  border-color: var(--inbox-primary-line);
+  color: var(--inbox-primary-ink);
+  background: var(--inbox-primary);
+  box-shadow: var(--inbox-key, none);
+}
+
+.camp-panel .inbox-action--primary {
+  border-width: 2px;
+  box-shadow: 0 3px 0 var(--journal-oxblood-deep);
+}
+
+.inbox-action--primary:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--inbox-primary-ink);
+  background: color-mix(in srgb, var(--inbox-primary) 82%, black);
+}
+
+.galaxy-shell .inbox-action--primary:hover:not(:disabled, [aria-disabled='true']) {
+  background: #ffe2c4;
+}
+
+.camp-panel .inbox-action {
+  border-width: 2px;
+  background: var(--journal-page-shade);
+}
+
+.camp-panel .inbox-action--primary {
+  background: var(--journal-oxblood);
+}
+
+.camp-panel .inbox-action--quiet {
+  border-width: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.inbox-action--wide {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Quiet: a text button for the small, repeated actions. */
+.inbox-action--quiet {
+  min-height: 28px;
+  padding: 0 2px;
+  border-color: transparent;
+  color: var(--inbox-soft);
+  box-shadow: none;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.inbox-action--quiet:hover:not(:disabled) {
+  color: var(--inbox-ink);
+  background: transparent;
+}
+
+.inbox-action--quiet:active:not(:disabled) {
+  transform: none;
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .inbox-action {
+    min-height: 44px;
+  }
+
+  .inbox-action--quiet {
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+}
+
+.inbox-action:focus-visible,
+.inbox-trigger:focus-visible,
+a.inbox-sentence:focus-visible,
+.inbox-preferences summary:focus-visible,
+.inbox-preference input:focus-visible {
+  outline: 3px solid var(--inbox-focus);
+  outline-offset: 2px;
+}
+
+/* States --------------------------------------------------------------------------------- */
+
+.inbox-message,
+.inbox-error {
+  margin: 0;
+  color: var(--inbox-soft);
+}
+
+.inbox-message {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.inbox-message > p {
+  margin: 0;
+}
+
+.inbox-error {
+  margin-bottom: 8px;
+  color: var(--inbox-accent);
+  font-weight: 600;
+}
+
+.galaxy-shell .inbox-error {
+  color: #ffc6bf;
+}
+
+/* Notice settings ------------------------------------------------------------------------ */
+
+.inbox-preferences {
+  padding: 14px 0 0;
+  border-top: 2px solid var(--inbox-rule);
+  color: var(--inbox-ink);
+  font-size: 0.92rem;
+}
+
+.inbox-preferences summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  font: 700 0.9rem/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.inbox-preferences fieldset {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.inbox-preferences legend {
+  padding: 0;
+  color: var(--inbox-soft);
+  font-size: 0.85rem;
+}
+
+.inbox-preference {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.inbox-preference input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--inbox-accent);
+}
+
+.inbox-hint {
+  margin: 6px 0 0;
+  color: var(--inbox-soft);
+  font-size: 0.82rem;
+}
+
+/* On a phone the button sits mid-header, so the popover spans the screen instead of hanging off it. */
+@media (max-width: 680px) {
+  .inbox-popover {
+    position: fixed;
+    top: 4.5rem;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100dvh - 5.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inbox-action {
+    transition: none;
+  }
 }

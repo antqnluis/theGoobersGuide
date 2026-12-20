@@ -531,11 +531,9 @@ test('campaign invitations grant access only after the addressed player accepts'
     await page.goto(`/app/campaigns/${campaignId}`)
     await expect(page.getByRole('heading', { name: 'Campaign not available' })).toBeVisible()
     await page.getByRole('link', { name: 'Return to your campaigns' }).click()
-    await page.getByRole('button', { name: 'My invitations' }).click()
+    await page.getByRole('button', { name: /^Inbox/ }).click()
     await page.getByRole('button', { name: `Accept invitation to ${campaignName}` }).click()
-    await expect(
-      page.getByText('Invitation accepted. The campaign is in Your campaigns.'),
-    ).toBeVisible()
+    await expect(page.getByText(`invited you to ${campaignName}`)).toHaveCount(0)
     await expect(page.getByRole('button', { name: campaignName, exact: true })).toBeVisible()
     await page.goto(`/app/campaigns/${campaignId}`)
     await expect(page.getByRole('heading', { name: campaignName })).toBeVisible()

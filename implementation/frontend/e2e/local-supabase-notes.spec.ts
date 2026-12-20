@@ -130,7 +130,7 @@ test.describe('catalog and privileges', () => {
          where tgrelid = 'public.notes'::regclass and not tgisinternal;`,
         {},
       ),
-    ).toBe('notes_guard_write,notes_set_updated_at')
+    ).toBe('notes_guard_write,notes_notify_insert,notes_notify_update,notes_set_updated_at')
     expect(
       localDatabaseQuery(
         `select string_agg(indexname, ',' order by indexname) from pg_indexes

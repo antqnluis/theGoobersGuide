@@ -1,6 +1,6 @@
 import { useCallback, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
-import { CampaignInvitationInbox } from './CampaignInvitationInbox'
+import { CampaignInboxDot } from '../inbox/CampaignInboxDot'
 import type { GalaxyPlanet } from './galaxyModel'
 import { catalogueNumeral } from './orreryLayout'
 
@@ -55,7 +55,6 @@ export function WorldLedger({
   selectedButtonRef,
 }: WorldLedgerProps) {
   const [filter, setFilter] = useState('')
-  const [invitationsOpen, setInvitationsOpen] = useState(false)
   const restoreFocusOnPauseRemoval = useCallback(
     (button: HTMLButtonElement | null) => {
       if (!button) return
@@ -75,7 +74,6 @@ export function WorldLedger({
   return (
     <div
       className="galaxy-index galaxy-surface"
-      data-invitations-open={invitationsOpen}
       onKeyDown={(event) => {
         // On a phone the list is a drawer, and Escape closes it. Elsewhere Escape
         // belongs to the scene, which returns to the overview.
@@ -97,7 +95,6 @@ export function WorldLedger({
           aria-expanded={expanded}
           className="galaxy-disclosure"
           onClick={() => {
-            if (!expanded && window.matchMedia?.(compactViewport).matches) setInvitationsOpen(false)
             onExpandedChange(!expanded)
           }}
           ref={disclosureRef}
@@ -168,7 +165,10 @@ export function WorldLedger({
                     <span aria-hidden="true" className="galaxy-list-button__numeral">
                       {catalogueNumeral(slot)}
                     </span>
-                    <span className="galaxy-list-button__name">{campaign.name}</span>
+                    <span className="galaxy-list-button__name">
+                      {campaign.name}
+                      <CampaignInboxDot campaignId={campaign.id} userId={userId} />
+                    </span>
                     {campaign.role === 'owner' && (
                       <span aria-hidden="true" className="galaxy-list-button__mark">
                         Owner
@@ -185,14 +185,6 @@ export function WorldLedger({
         </div>
       </div>
 
-      <CampaignInvitationInbox
-        expanded={invitationsOpen}
-        onExpandedChange={(open) => {
-          if (open && window.matchMedia?.(compactViewport).matches) onExpandedChange(false)
-          setInvitationsOpen(open)
-        }}
-        userId={userId}
-      />
       <div className="galaxy-index-actions">
         <Link className="galaxy-create-link" to="/app/campaigns/new">
           <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none">
